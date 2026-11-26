@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 from textual.widgets import Button, OptionList
 
+from sshush.discover import Discovery, Prefix
 from sshush.ui import app as app_module
 from sshush.ui.app import SSHushApp
 from sshush.ui.menubar import MenuBar, MenuScreen
@@ -54,6 +55,18 @@ V060_BUTTONS = {
 V060_MENUS_ALT = {"f": "File", "e": "Edit", "v": "View", "k": "Network", "m": "Mesh", "h": "Help"}
 
 SNAP_STATE = Path("/tmp/sshush-070-snapshots/state")
+
+# Documented RFC 5737 prefixes only — never the host's real interfaces.
+SNAP_DISCOVERY = Discovery(
+    "ifconfig (simulated)",
+    (
+        Prefix("lo0", "127.0.0.0/8", False, "127.0.0.1"),
+        Prefix("lo0", "::1/128", False, "::1"),
+        Prefix("lo0", "fe80::/64", True, "fe80::1"),
+        Prefix("en0", "fe80::/64", True, "fe80::2"),
+        Prefix("en0", "192.0.2.0/24", False, "192.0.2.10"),
+    ),
+)
 
 
 @pytest.fixture
@@ -109,7 +122,10 @@ def test_snapshot_menus(snap_compare, stable, index):
 
 # TasksScreen shows live LaunchAgent state of the machine, so its picture is not stable across runs.
 @pytest.mark.parametrize("action", [a for a in DIALOG_ACTIONS if a != "tasks_screen"])
-def test_snapshot_dialogs(snap_compare, stable, action):
+def test_snapshot_dialogs(snap_compare, stable, action, monkeypatch):
+    if action == "discover_dialog":
+        monkeypatch.setattr("sshush.backend.discover_host", lambda: SNAP_DISCOVERY)
+
     async def before(pilot):
         await _settle(pilot)
         getattr(pilot.app, f"action_{action}")()
