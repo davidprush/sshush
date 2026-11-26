@@ -1,0 +1,3 @@
+DARWIN SIMULATION — NOT A MAC RUN (Linux, injected macOS route/ifconfig fixtures)
+.......................                                                  [100%]
+23 passed, 10 deselected in 46.78s

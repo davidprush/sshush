@@ -1,0 +1,8 @@
+   route to: 192.0.2.77
+destination: 192.0.2.0
+       mask: 255.255.255.0
+    gateway: link#14
+  interface: en0
+      flags: <UP,DONE,CLONING,STATIC>
+ recvpipe  sendpipe  ssthresh  rtt,msec    rttvar  hopcount      mtu     expire
+       0         0         0         0         0         0      1500         0

@@ -1,0 +1,9 @@
+   route to: 192.168.1.50
+destination: 192.168.1.50
+  interface: en0
+      flags: <UP,HOST,DONE>
+   route to: 8.8.8.8
+destination: default
+    gateway: 192.168.1.1
+  interface: en0
+      flags: <UP,GATEWAY,DONE,STATIC>

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "enabled": [
+    {
+      "interface": "en0",
+      "cidr": "192.168.1.0/24",
+      "link_local": false
+    }
+  ]
+}

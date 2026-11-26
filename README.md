@@ -1,0 +1,283 @@
+# SSHush
+
+Keyboard-first terminal app (a Textual TUI plus a matching command line) for a small SSH mesh of Macs that you own. It keeps your machine inventory, approved network prefixes, purpose-specific SSH keys, pinned host keys and directed connectivity checks in one place. It can also set up the mesh itself: mesh keys, host-key exchange, the SSH client fragment, authorized_keys blocks on the other Macs, sync assignments, LaunchAgent tasks, app config sync and GitHub SSH keys.
+
+Every change shows a preview, asks you to type an approval line, and can be undone. SSHush never writes your `~/.ssh` (one documented exception: a marked block in the *remote* `authorized_keys`, backed up first). Opening it never contacts a host.
+
+![SSHush 1.0.3 in the HUDdy theme, Topology tab](docs/screenshots/sshush-huddy-topology.png)
+
+Version **1.0.3**. MIT licensed. Release notes: [CHANGELOG.md](CHANGELOG.md).
+
+## Features
+
+| Area | What you get |
+| --- | --- |
+| Inventory | Devices with a user and one or more `host port family interface` endpoints. Exactly one device is `local` (this machine). |
+| Network policy | A numbered list of this Mac's interface prefixes. You approve a prefix by typing `APPROVE <iface> <cidr>`; a narrower **route-pinned** range (for example `bridge0 169.254.77.0/24`) needs `APPROVE PINNED <iface> <cidr>`. `policy check` says ALLOWED or DENIED with the reason. No packets are sent. |
+| Keys | ed25519 keys per purpose, protected (passphrase typed twice) or explicitly passphrase-free, mode 0600 in the state directory. |
+| Host keys | Fingerprint committed out of band, then the key is pinned only when it matches. Mesh Macs exchange `HOSTKEY` lines and pin them. |
+| Fleet file | Your Macs, their roles (full, receive-only, inventory-only) and LAN / Thunderbolt addresses live in `<state>/fleet.json`, which you edit. An example with placeholder addresses ships with the package. |
+| Mesh | `mesh-admin`, `mesh-sync` and `mesh-tasks` keys, rekey with undo, a client fragment in the state directory (you add one `Include` line), a marked authorized_keys block per source Mac on the others, and the directed-check matrix. |
+| Shell environment | Bundled restore-path 1.3.0 (`shellenv check / dry-run / apply`) with a snapshot and undo. |
+| Sync | rsync assignments, Thunderbolt first, every overwritten file kept in `.sshush-versions/run-<id>/`, one-step revert. |
+| Tasks | LaunchAgents built from a whitelist of actions, never RunAtLoad, refused if what you approved has changed. |
+| App config | Ghostty, zsh, git, editor and Herdr config export / pull / diff / apply with backups and undo; anything that looks like a credential is refused. |
+| GitHub | SSH keys for git over SSH, registered with `gh`, GitHub host keys pinned. |
+| Undo | Every file change can be undone byte for byte (`sshush undo`). |
+| UI | Menu bar (F10, alt+letter, mouse), 23 themes (HUDdy default, GitHub Dark second; full 24-bit colour over ssh), a screen for every CLI command. |
+
+## Requirements
+
+- macOS (the mesh, LaunchAgent and route features are macOS-specific; the core app and tests also run on Linux).
+- Python **3.11, 3.12 or 3.13** (`requires-python = ">=3.11,<3.14"`). The recommended interpreter is Homebrew's `python@3.13`.
+- [Homebrew](https://brew.sh), `pipx`, and Homebrew `rsync` for sync assignments (macOS ships `openrsync`).
+- OpenSSH (`ssh`, `ssh-keygen`), which macOS includes.
+- `gh` (GitHub CLI) only for registering GitHub keys.
+- [Ghostty](https://ghostty.org) is recommended for truecolor and the HUDdy theme.
+
+```zsh
+brew install python@3.13 pipx rsync gh
+pipx ensurepath          # then open a new terminal
+```
+
+## Install
+
+From a release wheel (or the sdist, or a git tag):
+
+```zsh
+pipx install --python python3.13 ./sshush-1.0.3-py3-none-any.whl
+# or: pipx install --python python3.13 ./sshush-1.0.3.tar.gz
+# or: pipx install --python python3.13 "git+https://github.com/davidprush/sshush@v1.0.3"
+```
+
+From a source checkout:
+
+```zsh
+pipx install --python python3.13 .
+```
+
+A helper script with the same pipx install lives in [`scripts/install.sh`](scripts/install.sh).
+
+Check the install and the interpreter pipx chose:
+
+```zsh
+sshush --version                     # expect: 1.0.3
+head -1 "$(command -v sshush)"       # the venv's python: must be python3.11, 3.12 or 3.13
+sshush capabilities | head -5
+```
+
+Upgrading over an earlier install:
+
+```zsh
+pipx install --force ./sshush-1.0.3-py3-none-any.whl
+head -1 "$(command -v sshush)"       # check the interpreter again
+```
+
+`pipx install --force` ignores `--python` (pipx 1.18 prints "pipx ignores --python when you pass --force"). With `--force` it picks an interpreter that satisfies `requires-python`; with Homebrew's default python 3.15 that is 3.13. If the check shows anything else, run `pipx reinstall --python python3.13 sshush`. Your state directory carries over unchanged.
+
+## Quick start
+
+```zsh
+sshush tui                           # the TUI, default state directory
+sshush --state ~/sshush-lab tui      # a separate state directory
+```
+
+A first mesh, on each Mac (the full walk-through is [docs/Runbook-0.6.0.md](docs/Runbook-0.6.0.md)):
+
+```zsh
+# 1. Describe your fleet (placeholders in the example: host-a, host-b, host-c, 192.0.2.x)
+sshush mesh fleet --example > ~/Downloads/fleet.json
+${EDITOR:-nano} ~/Downloads/fleet.json
+sshush mesh fleet --install ~/Downloads/fleet.json      # preview, typed approval, undo
+
+# 2. Seed this Mac's inventory and approve its subnets
+sshush mesh seed --this host-a
+sshush policy discover
+sshush policy enable --interface en0 --cidr 192.0.2.0/24
+
+# 3. Keys, host keys, client fragment
+sshush mesh keys
+sshush mesh hostkey                                     # copy this line to the other Macs
+sshush mesh pin --hostkeys ~/Downloads/hostkeys.txt
+sshush mesh config                                      # prints the one Include line you add by hand
+
+# 4. authorized_keys block on the other Macs, then the matrix
+sshush mesh authkeys install --to host-b
+sshush mesh matrix
+```
+
+Each command that changes something prints a preview and the line to type, for example `APPROVE SEED <id>`. In a script, pass that line with `--confirm "..."`; with no terminal and no `--confirm` the command exits with code 3 and changes nothing.
+
+## Usage and keybindings
+
+### Layout and menus
+
+The TUI has six tabs (Inventory, Topology, Enrollment, Keys, Jobs, Settings) and a menu bar. Open the menus with **F10** or **alt+letter**, move with the arrows, choose with Enter, close with Esc.
+
+| Menu | Items |
+| --- | --- |
+| File | Refresh, Quit |
+| Edit | New device, Edit device, Remove device |
+| View | The six tabs, Topology 2D plan / text list, Next theme, Themes… |
+| Network | Discover interfaces, Discover and policy… (p), Directed check |
+| Mesh | Mesh… (m), Sync assignments… (s), Tasks (LaunchAgents)… (l), App config… (c), GitHub keys… (g), Changes and undo… (u) |
+| Help | Help (?), Topology controls, About SSHush |
+
+### Shortcuts
+
+| Key | Action |
+| --- | --- |
+| `1`–`6` | Inventory, Topology, Enrollment, Keys, Jobs, Settings |
+| `n` / `e` / `x` | New, edit, remove device |
+| `m` `s` `l` `c` `g` `u` | Mesh, Sync, Tasks, App config, GitHub keys, Changes and undo |
+| `p` | Discover and policy |
+| `t` / `T` | Next theme / theme list |
+| `b` | Toggle the sidebar |
+| `r` | Refresh |
+| `?` | Help |
+| `F10`, alt+letter | Menus |
+| `Esc` | Close the current dialog, menu or screen (Back) |
+| `q` | Quit (only when no dialog is open) |
+
+Inside a dialog, letters and digits are typed as text; they never switch tabs or quit. In the Topology 2D plan, arrows nudge, shift+arrows pan, `+`/`-` zoom, `[`/`]` cycle the selection and `0` resets the view.
+
+### The tabs
+
+- **Inventory.** `n` adds a device: name, user, origin (`local` or `remote`) and endpoint lines such as `192.0.2.20 22 ipv4 -` (`-` means any interface). A wrong entry keeps your text and states the fix. `x` removes after you type the device name.
+- **Topology.** A 2D plan or a text list of measured directed links (only a measured VERIFIED link is solid). Choose source, target, endpoint and key, then **Preview directed check**, type the confirmation, **Approve and run**.
+- **Enrollment.** Commit the host-key fingerprint you read on the other machine (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`), paste or scan the public key, **Preview pin**, retype the fingerprint. A mismatch is refused.
+- **Keys.** Purpose and comment; **Generate protected key** (same passphrase twice) or the separate **Generate without a passphrase**.
+- **Jobs.** Checks and pins with their status; **Cancel selected** stops a running job.
+- **Settings.** Theme, color mode (`auto`, `truecolor`, `standard`, `none`); preferences persist (never passphrases or approvals).
+
+### Preview → typed approval → undo
+
+1. Pick an action and fill its fields.
+2. Press **Preview**. The preview shows exactly what will change (files with diffs, remote commands, keys) and the line to type after "Type exactly:".
+3. Type that line and press **Approve**. Read-only actions have a **Run** button instead and need no approval.
+4. The result names the undo (a change id for **Changes and undo**, or the inverse action such as Unseed, Revoke a prefix, Undo a rekey, Remove authorized_keys block).
+
+**Back** or **Esc** always returns to the main screen. A failed step keeps what you typed, except passphrase fields, which are always cleared. Approvals are one-shot: they are never saved or pre-filled.
+
+## CLI reference
+
+Every CLI command has a TUI action with the same preview, approval and undo; the full map is [docs/TUI-Parity.md](docs/TUI-Parity.md). `sshush <command> --help` shows the options.
+
+| Command | What it does |
+| --- | --- |
+| `sshush tui` / `--version` / `capabilities` | Open the TUI, print the version, show what this Mac supports |
+| `sshush devices list/add/remove` | Inventory |
+| `sshush policy discover/enable/disable/check/show` | Approved prefixes (`enable --index N` or `--interface I --cidr C`; `disable` is the undo) |
+| `sshush keys list/generate`, `check preview/run`, `jobs list/cancel` | Core keys, directed checks, job history |
+| `sshush mesh fleet [--example \| --install FILE \| --save-state]` | Show, start from the example, install, or save the fleet file |
+| `sshush mesh seed --this NAME` / `unseed` / `show` | Seed inventory from the fleet; undo; members, pins, keys and ALLOWED/DENIED |
+| `sshush mesh keys [--admin-no-passphrase]` | Create mesh-admin, mesh-sync, mesh-tasks |
+| `sshush mesh rekey --purpose P [--no-passphrase] \| --undo rk_… \| --list` | Replace a mesh key, with undo |
+| `sshush mesh hostkey` / `pin --hostkeys FILE` | Exchange and pin host keys |
+| `sshush mesh config` | Write the client fragment in the state directory |
+| `sshush mesh authkeys install\|remove --to NAME [--via lan\|tb]` | The marked remote authorized_keys block |
+| `sshush mesh matrix [--plan]` | Directed checks from this Mac, or the whole plan |
+| `sshush shellenv check/dry-run/apply` | restore-path 1.3.0 |
+| `sshush sync assign/unassign/list/run/runs/revert` | Sync assignments |
+| `sshush tasks add/list/uninstall/run` | LaunchAgent tasks |
+| `sshush config export/pull/diff/apply` | App config |
+| `sshush github create/rotate/list/register/revoke/test` | GitHub SSH keys |
+| `sshush undo list/apply` | Undo any 0.6 change |
+| `sshush themes list/set` | Themes |
+
+## Configuration
+
+Everything SSHush keeps lives in `~/.local/share/sshush`, or in `--state DIR` / `SSHUSH_STATE_DIR`: inventory and job SQLite databases, `settings.json`, `policy.json`, `fleet.json`, `mesh.json`, `keys/`, its own `known_hosts`, the client fragment, change sets and backups. Private keys there are mode 0600. SSHush refuses `--state ~/.ssh`.
+
+Preferences (theme, color mode) are stored in `settings.json`. Passphrases, approvals and private-key material are never written there.
+
+The fleet example with placeholder hosts (`host-a`, `host-b`, `host-c`, documentation addresses in `192.0.2.0/24` and `169.254.77.0/24`) is in [`examples/fleet.example.json`](examples/fleet.example.json).
+
+## Theming
+
+HUDdy (soft contrast) is the default theme; GitHub Dark is second. There are 23 themes in all. Selected rows use dark text (`#080e19`) on the accent (`#5ee1ff`) in every dark theme.
+
+### Colour over ssh (truecolor)
+
+ssh forwards `TERM` but not `COLORTERM`. When `TERM` names a 24-bit terminal (`xterm-ghostty`, `xterm-kitty`, `*-truecolor`, `*-direct`) or `TERM_PROGRAM` is Ghostty, iTerm or WezTerm, SSHush sets `COLORTERM=truecolor` for itself before the TUI starts, so HUDdy's `#080e19` arrives exact. `NO_COLOR` always wins. For other terminals, forward it yourself: `SetEnv COLORTERM=truecolor` in your client `~/.ssh/config` host entry and `AcceptEnv COLORTERM` in the server's `sshd_config`. When colour still cannot be confirmed over ssh, the activity panel says so once.
+
+A matching Ghostty (and VS Code, Obsidian, btop) theme is published in [huddy-themes](https://github.com/davidprush/huddy-themes).
+
+## Security model
+
+The full model is [THREAT_MODEL.md](THREAT_MODEL.md); how to report a problem is [SECURITY.md](SECURITY.md).
+
+- **Your `~/.ssh` is never written.** No change to `~/.ssh/config`, `~/.ssh/id_*`, `known_hosts` or your local `authorized_keys`. The client fragment lives in the state directory; `sshush mesh config` prints the single `Include` line, and **you** add it to `~/.ssh/config` by hand.
+- **The one exception: a marked remote authorized_keys block.** `mesh authkeys install --to NAME` adds a block marked `sshush:<this mac>` to the *other* Mac's `~/.ssh/authorized_keys`, after copying the file to `authorized_keys.sshush-bak.<time>`. It needs a typed approval; `mesh authkeys remove` is the undo. Lines outside the block are never touched.
+- **Pinned host keys.** Connections use `StrictHostKeyChecking yes` against SSHush's own `known_hosts`. A changed key is rejected, never silently replaced.
+- **Approved and route-pinned prefixes.** An address is used only if it is inside a prefix you approved and the OS route table sends it directly through that interface. A route-pinned range (e.g. `bridge0 169.254.77.0/24`) is allowed only while `route -n get <ip>` says that interface. DNS answers are revalidated against routes; gateway, VPN and default routes are denied; unknown means denied.
+- **Approvals and undo.** Every mutation shows a preview and needs a typed, one-shot approval line; every file change is backed up and undoable byte for byte. Keys are retired, never deleted.
+- **No secrets in the wrong places.** Passphrases and private-key material never go into arguments, environment variables, logs, databases, screenshots or settings. A passphrase crosses a mode-0600 Unix socket to a one-shot askpass helper.
+- **No startup side effects.** Opening the app contacts no host and starts no stored automation.
+
+## Troubleshooting
+
+- **`scp` of the wheel fails with `Permission denied (publickey)`.** Copy from the host's `.local` alias in your own `~/.ssh/config` (for example `scp host-a.local:/path/to/sshush-1.0.3-py3-none-any.whl ~/Downloads/`), not the bare address: the alias carries your user and key, the bare IP does not.
+- **Wrong interpreter after a pipx install.** Check with `head -1 "$(command -v sshush)"`. If it is not python3.11–3.13, run `pipx reinstall --python python3.13 sshush`. Remember `pipx install --force` ignores `--python`.
+- **I want a passphrase-free mesh or GitHub key.** `sshush mesh keys --admin-no-passphrase`, `sshush mesh rekey --purpose mesh-admin --no-passphrase`, `sshush github create --no-passphrase`. Interactively, an empty mesh-admin passphrase asks you to type `NO PASSPHRASE`.
+- **A mesh key has the wrong passphrase setting, or must be replaced.** `sshush mesh rekey --purpose mesh-admin` (preview, `APPROVE REKEY mesh-admin`); the old key is retired and kept. Then re-run `sshush mesh authkeys install --to <mac>` for each Mac the preview names. Undo: `sshush mesh rekey --undo rk_…`.
+- **`route_mismatch: the OS routes 169.254.77.x via enN`** (or `route_conflict` on bridge0). When two interfaces hold 169.254.0.0/16, approve the pinned range too: `sshush policy enable --interface bridge0 --cidr 169.254.77.0/24` (typed `APPROVE PINNED bridge0 169.254.77.0/24`). If macOS itself routes the address via another adapter, fix the route (System Settings > Network, service order) and re-check with `route -n get 169.254.77.2` and `sshush policy check 169.254.77.2`.
+- **"no fleet yet".** Run `sshush mesh fleet --example > ~/Downloads/fleet.json`, edit it, then `sshush mesh fleet --install ~/Downloads/fleet.json`.
+- **Herdr config.** The Herdr config path SSHush uses is not confirmed; check the diff before applying it.
+- **Alt-letter menus do nothing in Ghostty.** Set `macos-option-as-alt = true`, or use F10.
+- **`AF_UNIX path too long`.** Long state paths use `/tmp/sshush-<uid>/` for the socket; if that directory belongs to someone else or has loose permissions SSHush refuses it. Remove it and retry.
+
+## Uninstall and undo
+
+Undo individual changes first if you want them gone:
+
+```zsh
+sshush undo list
+sshush undo apply <change-id>                    # restores the exact bytes
+sshush mesh authkeys remove --to host-b          # per Mac where you installed a block
+sshush tasks uninstall <task-id>                 # per LaunchAgent task
+sshush mesh unseed
+```
+
+Then remove the `Include` line you added to `~/.ssh/config`, and uninstall:
+
+```zsh
+pipx uninstall sshush
+```
+
+This leaves your state directory. Back it up, then delete it yourself if you no longer need it:
+
+```zsh
+tar czf ~/Downloads/sshush-state-backup.tgz -C ~/.local/share sshush
+rm -r ~/.local/share/sshush
+```
+
+## Project structure
+
+```
+src/sshush/          # application package (CLI, TUI, mesh, policy, themes)
+tests/               # pytest suite (temporary homes, placeholder hosts)
+docs/                # runbook, theme notes, TUI parity, screenshots
+docs/screenshots/    # verified Ghostty captures
+examples/            # fleet.example.json and an SSH config fragment
+scripts/             # install helper
+tools/               # screenshot and scan helpers
+qa/                  # acceptance helpers
+```
+
+## Contributing
+
+```zsh
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -c constraints.txt -e ".[dev]"
+.venv/bin/python -m ruff check src tests tools
+.venv/bin/python -m mypy src/sshush
+.venv/bin/python -m pytest -q
+.venv/bin/python -m build
+```
+
+Tests use temporary homes and placeholder hosts (`host-a`, `192.0.2.x`), block accidental DNS, and some start an ephemeral localhost `sshd`. See [CONTRIBUTING.md](CONTRIBUTING.md). `tools/capture_shots.py` regenerates screenshots into `docs/screenshots/`.
+
+## License
+
+MIT, Copyright (c) 2026 David Rush. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

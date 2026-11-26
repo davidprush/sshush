@@ -1,0 +1,18 @@
+# Justified gitleaks allowlist for SSHush test fixtures and redaction markers.
+# Fingerprints use the portable form <file>:<rule-id>:<line> (no commit hash, no absolute path).
+# These are not live credentials.
+
+# src/sshush/redact.py — PEM armor *markers* used to detect and strip private-key
+# material from logs and exports. Pattern strings, not a private key.
+src/sshush/redact.py:private-key:20
+
+# tests/test_keys_fs.py — well-known test passphrase used only to prove ssh-keygen
+# argv and on-disk state never contain the passphrase. Not a live credential.
+tests/test_keys_fs.py:generic-api-key:67
+
+# tests/test_060_mesh.py and tests/fixtures/mac-ssh-mesh-1.0.3.zsh — example
+# ssh-ed25519 *public* key blob (BOX_KEY_BLOB). The mesh installer uses it so a
+# bot-box authorized_keys entry is never dropped. Public key material in a fixture,
+# not a secret. The previous production box key was replaced with a generated example.
+tests/test_060_mesh.py:generic-api-key:326
+tests/fixtures/mac-ssh-mesh-1.0.3.zsh:generic-api-key:35

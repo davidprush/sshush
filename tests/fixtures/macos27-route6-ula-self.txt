@@ -1,0 +1,6 @@
+   route to: fd15:1fdf:5327:4d46:cb9:d434:613f:4696
+destination: fd15:1fdf:5327:4d46:cb9:d434:613f:4696
+  interface: lo0
+      flags: <UP,HOST,DONE,LOCAL>
+ recvpipe  sendpipe  ssthresh  rtt,msec    rttvar  hopcount      mtu     expire
+       0         0         0         0         0         0     16384         0
