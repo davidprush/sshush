@@ -280,4 +280,4 @@ Tests use temporary homes and placeholder hosts (`host-a`, `192.0.2.x`), block a
 
 ## License
 
-MIT, Copyright (c) 2026 David Rush. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+MIT, Copyright (c) 2026 David P. Rush. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

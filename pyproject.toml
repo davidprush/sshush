@@ -10,7 +10,7 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11,<3.14"
-authors = [{ name = "David Rush" }]
+authors = [{ name = "David P. Rush" }]
 keywords = ["ssh", "tui", "textual", "macos", "linux", "mesh", "known_hosts"]
 classifiers = [
   "Development Status :: 4 - Beta",
