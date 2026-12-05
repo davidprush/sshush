@@ -1,0 +1,53 @@
+$ pipx install --python python3.12 ./dist/sshush-0.5.2-py3-none-any.whl
+creating virtual environment...
+installing sshush from spec './dist/sshush-0.5.2-py3-none-any.whl'...
+done! ✨ 🌟 ✨
+  installed package sshush 0.5.2, installed using Python 3.12.16
+  These apps are now available
+    - sshush
+$ sshush --version
+0.5.2
+$ tui smoke (pilot)
+help: HelpModal
+banner: False subtitle: 0.5.2 tab: tab-settings
+tui smoke: OK (quit cleanly)
+uninstalled sshush! ✨ 🌟 ✨
+$ pipx install --python python3.12 ./dist/sshush-0.5.2.tar.gz
+creating virtual environment...
+determining package name from './dist/sshush-0.5.2.tar.gz'...
+creating virtual environment...
+installing sshush from spec './dist/sshush-0.5.2.tar.gz'...
+done! ✨ 🌟 ✨
+  installed package sshush 0.5.2, installed using Python 3.12.16
+  These apps are now available
+    - sshush
+$ sshush --version
+0.5.2
+$ tui smoke (pilot)
+help: HelpModal
+banner: False subtitle: 0.5.2 tab: tab-settings
+tui smoke: OK (quit cleanly)
+uninstalled sshush! ✨ 🌟 ✨
+$ pipx install --python python3.12 git+file://<repo>
+creating virtual environment...
+determining package name from 'git+file://<repo>'...
+creating virtual environment...
+installing sshush from spec 'git+file://<repo>'...
+done! ✨ 🌟 ✨
+  installed package sshush 0.5.2, installed using Python 3.12.16
+  These apps are now available
+    - sshush
+$ sshush --version
+0.5.2
+$ tui smoke (pilot)
+help: HelpModal
+banner: False subtitle: 0.5.2 tab: tab-settings
+tui smoke: OK (quit cleanly)
+uninstalled sshush! ✨ 🌟 ✨
+== upgrade from 0.5.1 ==
+$ pipx install --python python3.12 sshush-0.5.1-py3-none-any.whl
+0.5.1
+$ pipx install --force --python python3.12 sshush-0.5.2-py3-none-any.whl
+  installed package sshush 0.5.2, installed using Python 3.12.16
+0.5.2
+uninstalled sshush! ✨ 🌟 ✨

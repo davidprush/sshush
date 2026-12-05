@@ -1,0 +1,33 @@
+# Not yet run on GitHub Actions; the same commands pass locally on macOS (Python 3.13).
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.11", "3.12", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install OpenSSH server (Linux sshd fixture tests)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y openssh-server rsync
+      - run: python -m pip install -U pip
+      - run: python -m pip install -c constraints.txt -e ".[dev]"
+      - run: python -m ruff check src tests tools
+      - run: python -m mypy src/sshush
+      - run: python -m pytest -q
+      - name: Package and entry-point smoke
+        run: |
+          python -m build -o "$RUNNER_TEMP/dist"
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install "$RUNNER_TEMP"/dist/sshush-*.whl
+          "$RUNNER_TEMP/venv/bin/sshush" --version
+          "$RUNNER_TEMP/venv/bin/sshush" --plain capabilities

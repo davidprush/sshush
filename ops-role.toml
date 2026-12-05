@@ -1,0 +1,9 @@
+# SSHush Ops Centre role (Spec 2.1 §5.6(c), schema ops-role/1). Class client: no data move, no service start/stop.
+schema = "ops-role/1"
+id = "sshush"
+app = "sshush"
+class = "client"
+allowed_hosts = ["airhub", "alphapro", "airclient"]
+
+[requires]
+app_installed = true

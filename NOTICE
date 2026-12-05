@@ -1,0 +1,27 @@
+SSHush
+Copyright (c) 2026 David Rush
+
+SSHush 0.6.0 is MIT-licensed. See LICENSE.
+
+Themes
+------
+The 22 color palettes in src/sshush/themes.py are taken from Dirlume 1.1.1
+and reused under the MIT license:
+
+    Copyright (c) 2026 Dirlume contributors
+
+Names and semantic colors are preserved. Pride, Lux Marble, Koi, Starship,
+and Powerlevel10k are Dirlume originals. The other palettes follow the
+published themes named in docs/THEMES.md.
+
+The menu bar and dialog shell follow Dirlume's Textual patterns
+(`menubar.py` and the `.dialog` rules in `tui.py`) under that same MIT
+license. The Braille cell in the 3D mesh follows Dirlume's graph renderer.
+Dirlume's web UI, document organizer, and local-LLM code are not included.
+
+Behavioral reference
+--------------------
+The device, key, and mesh ideas follow a user-authored ssh_mesh_setup.py,
+which the author licensed under MIT for this reimplementation. That script
+is not shipped and is not safe to execute. See docs/FUNCTION_MAP.md for the
+function-by-function map and the pieces that stay deferred.

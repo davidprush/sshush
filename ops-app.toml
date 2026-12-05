@@ -1,0 +1,22 @@
+# SSHush Ops Centre app manifest (Spec 2.1 §5.6, schema ops-app/2). Ops Centre is optional: SSHush never reads this.
+schema = "ops-app/2"
+id = "sshush"
+name = "SSHush"
+version = "1.1.9"
+kind = "app"
+audience = "david"
+hosts = ["airhub", "alphapro", "airclient"]
+uses_work_ssd = false
+uses_models = false
+
+[launch]
+airhub = "sshush"
+alphapro = "sshush"
+airclient = "sshush"
+
+[health]
+command = ["sshush", "health", "--json"]
+timeout_s = 2
+
+[roles]
+provides = ["sshush"]

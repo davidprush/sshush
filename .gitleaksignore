@@ -1,0 +1,30 @@
+# Justified gitleaks allowlist for SSHush test fixtures and redaction markers.
+# Fingerprints use the portable form <file>:<rule-id>:<line> (no commit hash, no absolute path).
+# These are not live credentials.
+
+
+# tests/test_keys_fs.py — well-known test passphrase used only to prove ssh-keygen
+# argv and on-disk state never contain the passphrase. Not a live credential.
+tests/test_keys_fs.py:generic-api-key:67
+
+# tests/test_060_mesh.py and tests/fixtures/mac-ssh-mesh-1.0.3.zsh — example
+# ssh-ed25519 *public* key blob (BOX_KEY_BLOB). The mesh installer uses it so a
+# bot-box authorized_keys entry is never dropped. Public key material in a fixture,
+# not a secret. The previous production box key was replaced with a generated example.
+tests/test_060_mesh.py:generic-api-key:326
+tests/fixtures/mac-ssh-mesh-1.0.3.zsh:generic-api-key:35
+
+# tests/test_110_ops_centre.py — PLANTED values (synthetic, marked PLANTED and an example.invalid URL) used to prove
+# no secret ever reaches stdout, stderr or a payload. Not live credentials.
+# A history scan (gitleaks git) matches only the commit-qualified form <commit>:<file>:<rule-id>:<line>, so both forms
+# are listed: the portable one for a scan of the files, the commit one for the commit that added them (1.1.4 fix).
+tests/test_110_ops_centre.py:private-key:39
+tests/test_110_ops_centre.py:generic-api-key:40
+8781414bff97b0d29a959090e3f1e345851803c1:tests/test_110_ops_centre.py:private-key:39
+8781414bff97b0d29a959090e3f1e345851803c1:tests/test_110_ops_centre.py:generic-api-key:40
+
+# src/sshush/redact.py in commit 8781414 (1.1.4 history): the marker list for private-key armour written out as literals.
+# 1.1.5 (D4) builds the markers from parts, so the tree no longer matches; history keeps the line, so the
+# commit-qualified fingerprint is listed (portable form too). Redaction markers, not credentials.
+src/sshush/redact.py:private-key:20
+8781414bff97b0d29a959090e3f1e345851803c1:src/sshush/redact.py:private-key:20
