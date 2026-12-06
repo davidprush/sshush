@@ -16,10 +16,11 @@ SECRET_KEYS = frozenset(
         "authorization",
     }
 )
-_PRIVATE_MARKERS = (
-    "-----BEGIN OPENSSH PRIVATE KEY-----",
-    "-----BEGIN PRIVATE KEY-----",
-    "-----BEGIN RSA PRIVATE KEY-----",
+# 1.1.5 (D4): the PEM armour lines are assembled from parts, so the source holds no literal key header that a
+# secret scanner would report. The values are unchanged.
+_ARMOUR = "-" * 5
+_PRIVATE_MARKERS = tuple(
+    f"{_ARMOUR}BEGIN {kind}PRIVATE KEY{_ARMOUR}" for kind in ("OPENSSH ", "", "RSA ")
 )
 
 

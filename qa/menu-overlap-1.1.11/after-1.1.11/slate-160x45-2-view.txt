@@ -1,0 +1,46 @@
+SSHush 1.1.11 slate 160x45 menu View: box x=28 y=1 w=23 h=17
+ SSHush 1.1.11   File  Edit  View  Network  Mesh  Themes  Help                                                                                                  
+╭─ Hosts ────────────────── ╭─────────────────────╮  ──────╮ ╭─ Selected: demo-cabin ──────────────────────────────────────────────────────────────────────────╮
+│ Devices   n  add ·  Enter │   Inventory       1 │        │ │Inventory Topology Enrollment Keys Jobs Settings                                                 │
+│demo-cabin  UNTESTED       │   Topology        2 │        │ │━━━━━━━━━╺━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│
+│demo-dock  UNTESTED        │ ◆ 2D plan           │        │ │  demo-cabin                                                                                     │
+│demo-loft  UNTESTED        │ ◇ Text list         │        │ │  id dev_30afa1c4f26e4c23a8613dc04a02b1a7                                                        │
+│demo-pier  UNTESTED        │─────────────────────│        │ │  origin remote                                                                                  │
+│demo-studio  UNTESTED      │   Enrollment      3 │        │ │  user demo                                                                                      │
+│demo-this  UNTESTED        │   Keys            4 │        │ │  notes FICTIONAL DEMO. Not a measured host.                                                     │
+│ 6 hosts · press n to add  │   Jobs            5 │        │ │  Endpoints                                                                                      │
+│                           │   Settings        6 │        │ │    198.51.100.22:22 address=unpinned hostkey=untrusted pin=-                                    │
+│                           │─────────────────────│        │ │  Host key: UNTRUSTED. Next: Enrollment (3) previews and pins it.                                │
+│                           │ ■ Hosts pane      b │        │ │                                                                                                 │
+│                           │ ■ Activity panel  A │        │ │                                                                                                 │
+│                           │─────────────────────│        │ │                                                                                                 │
+│                           │   Next theme      t │        │ │                                                                                                 │
+│                           │   Themes…         T │        │ │                                                                                                 │
+│                           ╰─────────────────────╯        │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+╰──────────────────────────────────────────────── 6 hosts ─╯ ╰───────────────────────────────────────────────────────────────────────────────────── inventory ─╯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ READY     demo (no network changes)  ·  Inventory  ·  host demo-cabin                                                                                          
+   log: 0 recent messages · nothing contacts the network until you approve it                                                                                   
+ MODE  demo  HOSTS  6  KEYS  0  LINKS  0/0 verified  THEME  HUDdy Slate  STATE  demo                                                                            
+ SELECTED  demo-cabin  TAB  Inventory  NET  no contact at startup  SERVICE  not needed  HELP  ? keys  F10 menu                                                  

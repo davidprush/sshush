@@ -31,7 +31,8 @@ def approve(backend: Any, payload: dict[str, Any], preview_text: str, typed: str
 
 def record_job(backend: Any, action: str, status: str, payload: dict[str, Any], approval_id: str | None,
                *, code: str | None = None, message: str | None = None) -> dict[str, Any]:
-    return backend.jobs.create_job(
+    job: dict[str, Any] = backend.jobs.create_job(
         action=action, status=status, payload=payload, approval_id=approval_id,
         error_code=code, error_message=message,
     )
+    return job

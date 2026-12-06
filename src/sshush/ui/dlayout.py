@@ -21,7 +21,7 @@ BTN_H = 3  # border + one label row + border
 BTN_PAD = 1  # one cell each side of the label
 BTN_MIN_W = 6
 BTN_GAP = 1
-ACTIVITY_H = 8  # Dirlume activity panel rows (incl. its top rule)
+ACTIVITY_H = 8  # Dirlume activity panel rows (incl. its top rule); 1.1.4 (V4): the most the panel grows to
 HUD_H = 2  # Dirlume status bar rows
 SHORT_H = 30  # below this many rows the screen is "short": one-row frameless buttons (Dirlume 1.6.9 -compact)
 SHORT_CLASS = "-short-screen"
@@ -87,7 +87,7 @@ def button_tcss() -> str:
             f"border: round $btn-{r}-focus; text-style: none; }}\n"
             f"Button.btn-{r}:focus.-active {{ background: $btn-{r}-pressed-bg; border: round $btn-{r}-focus; }}\n"
             f"Button.btn-{r}:disabled {{ color: $btn-disabled-text; background: transparent; "
-            f"border: round $btn-disabled-border; text-style: none; }}\n"
+            f"border: round $btn-disabled-border; text-style: none; text-opacity: 1 !important; opacity: 1 !important; }}\n"
         )
     css.append(".ascii-mode Button { border: ascii $btn-neutral-border; }\n")
     # Dirlume 1.6.9: on a short screen (80x24) buttons are one-row, frameless, role colours kept.
@@ -129,9 +129,30 @@ class HudCheckbox(Checkbox):
 
     DEFAULT_CSS = """
     HudCheckbox > .toggle--button { color: $text-muted; background: transparent; }
-    HudCheckbox.-on > .toggle--button { color: $accent; background: transparent; }
+    HudCheckbox.-on > .toggle--button { color: $label-accent; background: transparent; }
     """
 
     @property
     def _button(self) -> Content:
         return Content.assemble((check_mark(self.value, self.app), self.get_visual_style("toggle--button")))
+
+
+# 1.1.5 (V4): a key hint drawn like a status-bar label (label ink on the primary fill), as Textual content markup.
+KEY_HINT = "[bold $hud-label on $primary] {key} [/]"
+
+
+def state_label(root: Any, demo: bool = False) -> str:
+    """1.1.5 (V3): the STATE value in the status bar: 'demo' for the demo state, '~/…/<folder>' under the home
+    folder ('~/<folder>' one level down, '~' for home itself), else the folder name. Never a raw temp path."""
+    from pathlib import Path
+
+    if demo:
+        return "demo"
+    path = Path(str(root))
+    try:
+        parts = path.relative_to(Path.home()).parts
+    except ValueError:
+        return path.name or str(path)
+    if not parts:
+        return "~"
+    return f"~/{parts[0]}" if len(parts) == 1 else f"~/…/{parts[-1]}"

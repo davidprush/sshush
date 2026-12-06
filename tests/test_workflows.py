@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
+import sys
 import threading
+import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -13,6 +16,22 @@ from sshush.backend import Backend
 from sshush.errors import ApprovalError, SSHushError, ValidationError
 from sshush.jobs import JobStore
 from sshush.workflows import WorkflowEngine
+
+# 1.1.4: the slow child these tests start carries a marker unique to this test process, and the "it was killed"
+# checks look only for that marker. A plain `sleep 30` from any other job on the same machine no longer fails them.
+_SLEEP_MARK = f"sshush-test-sleeper-{os.getpid()}-{uuid.uuid4().hex[:12]}"
+
+
+def _marked_sleep() -> list[str]:
+    """A 30 s sleeper whose argv ends with this run's marker."""
+    return [sys.executable, "-c", "import time; time.sleep(30)", _SLEEP_MARK]
+
+
+def _sleeper_gone() -> bool:
+    """True when no process started by this test run's _marked_sleep() is alive (full-width ps, all users)."""
+    import subprocess
+
+    return _SLEEP_MARK.encode() not in subprocess.check_output(["ps", "-ww", "-eo", "args"])
 
 SRC = "dev_" + "11" * 16
 DST = "dev_" + "22" * 16
@@ -955,14 +974,13 @@ def test_displaced_owner_cannot_reset_a_running_mutation_or_skip_steps(tmp_path)
 
 def test_deadline_kills_dns_before_copy_and_a_slow_copy_is_uncertain(tmp_path, monkeypatch):
     import os
-    import subprocess
 
     from sshush.ssh import StepClock, run_group
 
     with pytest.raises(SSHushError) as killed:
-        run_group(["sleep", "30"], timeout=0.4, cancel=threading.Event())
+        run_group(_marked_sleep(), timeout=0.4, cancel=threading.Event())
     assert killed.value.code == "timeout"
-    assert b"sleep 30" not in subprocess.check_output(["ps", "-eo", "args"], text=False)
+    assert _sleeper_gone()
 
     clock = StepClock(0.05, threading.Event())
     __import__("time").sleep(0.1)
@@ -1030,7 +1048,7 @@ def test_deadline_kills_dns_before_copy_and_a_slow_copy_is_uncertain(tmp_path, m
 
     monkeypatch.setattr(Backend, "preview_sync", fast_plan)
     shown = backend.preview_workflow_step(run["id"], "copy")
-    monkeypatch.setattr("sshush.dnsguard.dns_argv", lambda host, port: ["sleep", "30"])
+    monkeypatch.setattr("sshush.dnsguard.dns_argv", lambda host, port: _marked_sleep())
     copies: list[str] = []
 
     def resolving_preview(self, **kwargs):
@@ -1052,7 +1070,7 @@ def test_deadline_kills_dns_before_copy_and_a_slow_copy_is_uncertain(tmp_path, m
     timed = backend.approve_workflow_step(run["id"], "copy", shown.confirmation)
     assert copies == []
     assert timed["steps"][0]["error_code"] == "timeout"
-    assert b"sleep 30" not in subprocess.check_output(["ps", "-eo", "args"], text=False)
+    assert _sleeper_gone()
 
     other = backend.add_device(
         display="lab2", origin_value="remote", user="alice",
@@ -1074,7 +1092,7 @@ def test_deadline_kills_dns_before_copy_and_a_slow_copy_is_uncertain(tmp_path, m
         copies.append("mutation")
         from sshush.ssh import run_bounded
 
-        run_bounded(["sleep", "30"], env=os.environ.copy(), timeout=20, stdin=None, cancel_event=cancel)
+        run_bounded(_marked_sleep(), env=os.environ.copy(), timeout=20, stdin=None, cancel_event=cancel)
         return {"status": "cancelled", "error_code": "cancelled", "error_message": "stopped"}
 
     monkeypatch.setattr(Backend, "run_foreground", slow_mutation)
@@ -1082,7 +1100,7 @@ def test_deadline_kills_dns_before_copy_and_a_slow_copy_is_uncertain(tmp_path, m
     assert stopped["status"] == "needs_reconciliation"
     assert stopped["steps"][0]["status"] == "uncertain"
     assert copies == ["mutation"]
-    assert b"sleep 30" not in subprocess.check_output(["ps", "-eo", "args"], text=False)
+    assert _sleeper_gone()
     with pytest.raises(SSHushError):
         backend.approve_workflow_step(copying["id"], "copy", shown.confirmation)
 
@@ -1106,7 +1124,6 @@ def test_executor_revalidation_uses_the_step_clock(tmp_path, monkeypatch):
     """
     import ipaddress
     import os
-    import subprocess
     import sys
 
     from sshush.discover import Discovery, MainRoute, Prefix
@@ -1146,7 +1163,7 @@ def test_executor_revalidation_uses_the_step_clock(tmp_path, monkeypatch):
 
     def argv(host: str, port: int) -> list[str]:
         if phase["slow_after"] is not None and len(lookups) >= int(phase["slow_after"]):
-            return ["sleep", "30"]
+            return _marked_sleep()
         lookups.append(host)
         return list(fast)
 
@@ -1226,7 +1243,7 @@ def test_executor_revalidation_uses_the_step_clock(tmp_path, monkeypatch):
     assert checked["steps"][0]["status"] != "uncertain"
     assert len(route_calls) > before_routes
     assert any(isinstance(item, StepClock) for item in clocks[before_clocks:])
-    assert b"sleep 30" not in subprocess.check_output(["ps", "-eo", "args"])
+    assert _sleeper_gone()
 
     # Sync is deferred; this section only needs a supported *local* rsync
     # version check. macOS ships openrsync, so inject a fixed version banner
@@ -1251,7 +1268,7 @@ def test_executor_revalidation_uses_the_step_clock(tmp_path, monkeypatch):
         if argv and "rsync" in os.path.basename(argv[0]) and "--dry-run" in argv:
             return Completed(0, b"", b"", False, False)
         if argv and "rsync" in os.path.basename(argv[0]):
-            return run_bounded(["sleep", "30"], env=env, timeout=20, stdin=None, cancel_event=cancel_event)
+            return run_bounded(_marked_sleep(), env=env, timeout=20, stdin=None, cancel_event=cancel_event)
         return run_bounded(argv, env=env, timeout=timeout, stdin=stdin, cancel_event=cancel_event, pass_fds=pass_fds)
 
     original_init = ExecContext.__init__
@@ -1285,7 +1302,7 @@ def test_executor_revalidation_uses_the_step_clock(tmp_path, monkeypatch):
     shown = backend.preview_workflow_step(preview_run["id"], "copy")
     assert shown.executable is False
     assert shown.block_reason == "timeout"
-    assert b"sleep 30" not in subprocess.check_output(["ps", "-eo", "args"])
+    assert _sleeper_gone()
     assert preview_run["id"]
 
     phase["slow_after"] = None
@@ -1303,7 +1320,7 @@ def test_executor_revalidation_uses_the_step_clock(tmp_path, monkeypatch):
     assert timed["steps"][0]["error_code"] == "timeout"
     assert timed["steps"][0]["status"] != "uncertain"
     assert len(transport_calls) == marked
-    assert b"sleep 30" not in subprocess.check_output(["ps", "-eo", "args"])
+    assert _sleeper_gone()
     with pytest.raises(SSHushError):
         backend.approve_workflow_step(approving["id"], "copy", shown.confirmation)
 
@@ -1320,7 +1337,7 @@ def test_executor_revalidation_uses_the_step_clock(tmp_path, monkeypatch):
     assert len(lookups) > after_preview
     assert stopped["status"] == "needs_reconciliation"
     assert stopped["steps"][0]["status"] == "uncertain"
-    assert b"sleep 30" not in subprocess.check_output(["ps", "-eo", "args"])
+    assert _sleeper_gone()
     with pytest.raises(SSHushError):
         backend.approve_workflow_step(copying["id"], "copy", shown.confirmation)
 

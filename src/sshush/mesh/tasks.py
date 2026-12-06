@@ -44,7 +44,8 @@ def table_path(root: Path) -> Path:
 
 
 def load_tasks(root: Path) -> dict[str, Any]:
-    return read_json(table_path(root), {"version": 1, "tasks": {}})
+    table: dict[str, Any] = read_json(table_path(root), {"version": 1, "tasks": {}})
+    return table
 
 
 def label_for(task_id: str) -> str:
@@ -176,20 +177,24 @@ def run_task(backend: Any, task_id: str) -> dict[str, Any]:
     """What launchd runs. Never prompts; refuses anything that is no longer the approved definition."""
     task = load_tasks(backend.paths.root)["tasks"].get(task_id)
     if task is None:
-        return backend.jobs.create_job(action="task.run", status="failed", payload={"task": task_id},
-                                       approval_id=None, error_code="unknown_task", error_message="task is not installed")
+        unknown: dict[str, Any] = backend.jobs.create_job(action="task.run", status="failed", payload={"task": task_id},
+                                                          approval_id=None, error_code="unknown_task",
+                                                          error_message="task is not installed")
+        return unknown
     expected = digest({k: v for k, v in task.items() if k != "task_sha256"})
     base = {"task": task_id, "kind": task["kind"]}
     if expected != task.get("task_sha256"):
-        return backend.jobs.create_job(action="task.run", status="blocked", payload=base, approval_id=None,
-                                       error_code="task_changed", error_message="task definition changed; approve it again")
+        changed: dict[str, Any] = backend.jobs.create_job(action="task.run", status="blocked", payload=base, approval_id=None,
+                                                          error_code="task_changed",
+                                                          error_message="task definition changed; approve it again")
+        return changed
     try:
         status, message = _dispatch(backend, task)
     except SSHushError as exc:
         status, message = "failed", f"{exc.code}: {exc.message}"
     except Exception as exc:  # a scheduled job must always leave a record
         status, message = "failed", f"unexpected: {type(exc).__name__}"
-    job = backend.jobs.create_job(action="task.run", status=status, payload=base, approval_id=None,
+    job: dict[str, Any] = backend.jobs.create_job(action="task.run", status=status, payload=base, approval_id=None,
                                   error_code=None if status == "succeeded" else "task_failed",
                                   error_message=message[:500])
     print(f"{now_iso()} {task_id} {status} {message}")

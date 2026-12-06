@@ -45,11 +45,11 @@ def _purposes(label: str) -> list[str]:
 
 
 def known_hosts_path(backend: Any) -> Path:
-    return backend.paths.root / "github_known_hosts"
+    return Path(backend.paths.root) / "github_known_hosts"
 
 
 def registry_path(backend: Any) -> Path:
-    return backend.paths.root / "github.json"
+    return Path(backend.paths.root) / "github.json"
 
 
 def keys_for(backend: Any, label: str) -> list[dict[str, Any]]:

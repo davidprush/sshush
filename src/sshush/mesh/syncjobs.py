@@ -40,7 +40,8 @@ def table_path(root: Path) -> Path:
 
 
 def load_table(root: Path) -> dict[str, Any]:
-    return read_json(table_path(root), {"version": 1, "assignments": {}})
+    table: dict[str, Any] = read_json(table_path(root), {"version": 1, "assignments": {}})
+    return table
 
 
 def validate_assignment(backend: Any, item: dict[str, Any]) -> dict[str, Any]:
@@ -186,7 +187,8 @@ def load_run(backend: Any, run_id: str) -> dict[str, Any]:
     path = state_dir(backend.paths.root, "sync-runs") / f"{run_id}.json"
     if not path.exists():
         raise ValidationError(f"no run {run_id}; see `sshush sync runs`")
-    return read_json(path, {})
+    run: dict[str, Any] = read_json(path, {})
+    return run
 
 
 REVERT_SCRIPT = r"""set -eu
@@ -257,13 +259,16 @@ def run_revert(backend: Any, payload: dict[str, Any]) -> dict[str, Any]:
         finally:
             release_client_config(cfg_dir)
     except SSHushError as exc:
-        return backend.jobs.finish(str(job["id"]), "failed", error_code=exc.code, error_message=exc.message)
+        failed: dict[str, Any] = backend.jobs.finish(str(job["id"]), "failed", error_code=exc.code, error_message=exc.message)
+        return failed
     out = done.stdout.decode("utf-8", "replace").strip()
     if done.returncode != 0 or not out.startswith("reverted"):
         err = (done.stderr.decode("utf-8", "replace").strip().splitlines() or ["revert failed"])[-1]
-        return backend.jobs.finish(str(job["id"]), "failed", error_code="revert_failed", error_message=err[:200])
+        refused: dict[str, Any] = backend.jobs.finish(str(job["id"]), "failed", error_code="revert_failed", error_message=err[:200])
+        return refused
     path = state_dir(backend.paths.root, "sync-runs") / f"{payload['run_id']}.json"
     run = read_json(path, {})
     run["reverted"] = True
     write_json(path, run)
-    return backend.jobs.finish(str(job["id"]), "succeeded", error_message=out)
+    finished: dict[str, Any] = backend.jobs.finish(str(job["id"]), "succeeded", error_message=out)
+    return finished

@@ -4,9 +4,9 @@ Keyboard-first terminal app (a Textual TUI plus a matching command line) for a s
 
 Every change shows a preview, asks you to type an approval line, and can be undone. SSHush never writes your `~/.ssh` (one documented exception: a marked block in the *remote* `authorized_keys`, backed up first). Opening it never contacts a host.
 
-![SSHush 1.0.3 in the HUDdy theme, Topology tab](docs/screenshots/sshush-huddy-topology.png)
+![SSHush in the HUDdy theme, Topology tab (the look is unchanged since 1.0.3)](docs/screenshots/sshush-huddy-topology.png)
 
-Version **1.0.3**. MIT licensed. Release notes: [CHANGELOG.md](CHANGELOG.md).
+Version **1.1.11**. MIT licensed. Release notes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Features
 
@@ -24,7 +24,18 @@ Version **1.0.3**. MIT licensed. Release notes: [CHANGELOG.md](CHANGELOG.md).
 | App config | Ghostty, zsh, git, editor and Herdr config export / pull / diff / apply with backups and undo; anything that looks like a credential is refused. |
 | GitHub | SSH keys for git over SSH, registered with `gh`, GitHub host keys pinned. |
 | Undo | Every file change can be undone byte for byte (`sshush undo`). |
-| UI | Menu bar (F10, alt+letter, mouse), 23 themes (HUDdy default, GitHub Dark second; full 24-bit colour over ssh), a screen for every CLI command. |
+| Ops Centre (optional) | 1.1.0: `sshush health --json` (`ops-health/1`), `sshush keys --json` (key metadata only), a packaged `ops-app.toml` / `ops-role.toml`, and three restricted Ops keys (`sshush mesh ops-keys`). 1.1.1: `keys retire` / `keys copy-public` (preview + typed phrase; the key file is never deleted; the public line is copied, never printed), `mesh ops-act` (switch the ops-act forced command between act-gate and act; persisted so a later `authkeys install` does not revert it), and `n_keys` on `keys --json`. SSHush works exactly the same with no Ops Centre component installed. |
+| UI | Menu bar (F10, alt+letter, mouse), 23 themes plus the opt-in HUDdy Slate (HUDdy default, GitHub Dark second; full 24-bit colour over ssh), a screen for every CLI command. |
+
+## How it works
+
+SSHush is a Python package with a Textual terminal UI (`sshush tui`) and a matching command line. Every action that changes something follows the same path in both: a preview of the exact change, a one-shot typed approval line, and an undo. Opening the app never contacts a host and starts no stored automation.
+
+**State lives outside your `~/.ssh`.** Inventory, network policy, the fleet file, mesh metadata, purpose-specific keys (mode 0600), a private `known_hosts`, the SSH client fragment, change sets and backups all live in `~/.local/share/sshush` (or `--state` / `SSHUSH_STATE_DIR`). SSHush refuses to use `~/.ssh` as the state directory and never writes your local SSH config, identities or `authorized_keys`. You add one `Include` line to `~/.ssh/config` by hand, pointing at the fragment SSHush wrote.
+
+**The mesh.** You describe the Macs you own in a fleet file: each machine's role (full, receive-only, or inventory-only) and its LAN / Thunderbolt endpoints. An example with placeholder host names and documentation addresses ships with the package. On each Mac you seed inventory from that file, approve that Mac's interface prefixes, and create purpose-specific keys (`mesh-admin`, `mesh-sync`, `mesh-tasks`). Macs exchange `HOSTKEY` lines; a host key is pinned only when the fingerprint you committed matches. `sshush mesh config` writes the client fragment. `sshush mesh authkeys install --to NAME` adds a marked block to the *other* Mac's `authorized_keys` (the existing file is backed up first). `sshush mesh matrix` then runs directed connectivity checks. Optional Ops Centre keys (`ops-read`, `ops-act`, `ops-models`) can be created and installed into the same marked block with restricted forced commands; SSHush works the same when no Ops Centre component is present.
+
+**Network policy.** An address is used only if it sits inside a prefix you approved and the OS routing table sends it directly through that interface. A narrower route-pinned range (for example a Thunderbolt link-local prefix in the fleet example) has a stricter check. Gateway, VPN and default routes are denied.
 
 ## Requirements
 
@@ -42,12 +53,16 @@ pipx ensurepath          # then open a new terminal
 
 ## Install
 
-From a release wheel (or the sdist, or a git tag):
+From the release zip's `dist/` folder. SSHush 1.1.11 depends on `ops-core` 0.1.1 and `huddy-theme` 0.2.0, which ship as
+wheels next to it; they are installed from those files, never from PyPI (Textual, Rich and jsonschema come from PyPI as
+before):
 
 ```zsh
-pipx install --python python3.13 ./sshush-1.0.3-py3-none-any.whl
-# or: pipx install --python python3.13 ./sshush-1.0.3.tar.gz
-# or: pipx install --python python3.13 "git+https://github.com/davidprush/sshush@v1.0.3"
+cd sshush-1.1.11/dist
+pipx install --python python3.13 --preinstall "ops-core @ file://$PWD/ops_core-0.1.1-py3-none-any.whl" \
+  --preinstall "huddy-theme @ file://$PWD/huddy_theme-0.2.0-py3-none-any.whl" ./sshush-1.1.11-py3-none-any.whl
+# or, in a plain venv:
+python3.13 -m pip install ./ops_core-0.1.1-py3-none-any.whl ./huddy_theme-0.2.0-py3-none-any.whl ./sshush-1.1.11-py3-none-any.whl
 ```
 
 From a source checkout:
@@ -58,22 +73,30 @@ pipx install --python python3.13 .
 
 A helper script with the same pipx install lives in [`scripts/install.sh`](scripts/install.sh).
 
+On Linux, the core app and the test suite install the same way from a source checkout or from the wheel (`pipx` or a venv, Python 3.11-3.13). Mesh setup, LaunchAgent tasks and the route-pinned policy checks are macOS-specific and are not supported as a Linux mesh.
+
 Check the install and the interpreter pipx chose:
 
 ```zsh
-sshush --version                     # expect: 1.0.3
+sshush --version                     # expect: 1.1.11
 head -1 "$(command -v sshush)"       # the venv's python: must be python3.11, 3.12 or 3.13
 sshush capabilities | head -5
 ```
 
-Upgrading over an earlier install:
+Upgrading over an earlier install (1.0.x, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.1.9, 1.1.10, or 1.1.11, or reinstalling 1.1.11): remove the pipx app first, then install as above.
+`pipx uninstall sshush` removes only the app's venv; your state directory (`~/.local/share/sshush` or
+`$SSHUSH_STATE_DIR`) is separate and carries over unchanged.
 
 ```zsh
-pipx install --force ./sshush-1.0.3-py3-none-any.whl
+cd sshush-1.1.11/dist
+pipx uninstall sshush
+pipx install --python python3.13 --preinstall "ops-core @ file://$PWD/ops_core-0.1.1-py3-none-any.whl" \
+  --preinstall "huddy-theme @ file://$PWD/huddy_theme-0.2.0-py3-none-any.whl" ./sshush-1.1.11-py3-none-any.whl
 head -1 "$(command -v sshush)"       # check the interpreter again
 ```
 
-`pipx install --force` ignores `--python` (pipx 1.18 prints "pipx ignores --python when you pass --force"). With `--force` it picks an interpreter that satisfies `requires-python`; with Homebrew's default python 3.15 that is 3.13. If the check shows anything else, run `pipx reinstall --python python3.13 sshush`. Your state directory carries over unchanged.
+Do not use `pipx install --force` over an existing 1.1.0-capable venv: pipx then re-resolves `huddy-theme` and
+`ops-core` from PyPI, where they are not published, and the install fails.
 
 ## Quick start
 
@@ -183,7 +206,39 @@ Every CLI command has a TUI action with the same preview, approval and undo; the
 | `sshush config export/pull/diff/apply` | App config |
 | `sshush github create/rotate/list/register/revoke/test` | GitHub SSH keys |
 | `sshush undo list/apply` | Undo any 0.6 change |
-| `sshush themes list/set` | Themes |
+| `sshush themes list [--all]` / `themes set <id>` | Themes (`--all` also lists the opt-in HUDdy Slate) |
+| `sshush health [--json]` | 1.1.0: local health; with `--json` one `ops-health/1` object (counts and states only, no names, paths or secrets) |
+| `sshush keys --json` | 1.1.0: metadata for every key SSHush made (`sshush-keys/1`): purpose, fingerprint, comment, created, passphrase yes/no, retired, installed on, age, pending rekey. Never key material. 1.1.1 also reports `n_keys` (row count, including retired) |
+| `sshush keys retire` | 1.1.1: mark a key retired after `APPROVE RETIRE <fingerprint>` (the file is kept; undo un-retires it) |
+| `sshush keys copy-public` | 1.1.1: copy the public key line to the clipboard after `APPROVE COPY PUBLIC <fingerprint>` (never printed) |
+| `sshush mesh ops-keys` | 1.1.0: create the restricted `ops-read`, `ops-act` and `ops-models` keys (`APPROVE NEW KEYS ops-read,ops-act,ops-models`) |
+| `sshush mesh ops-act` | 1.1.1: set the ops-act forced command to `act-gate` or `act` (`APPROVE OPS-ACT <mac> <plan16>`) |
+
+### Ops Centre (optional, 1.1.0 through 1.1.11)
+
+SSHush is a standalone app. Ops Centre is optional: with no collector, agent or shared settings present, every command
+and the TUI behave as before, and SSHush never calls an Ops service or opens a listening port. What 1.1.0 adds for it:
+
+- **`ops-app.toml` / `ops-role.toml`** (packaged in `sshush/data/`, schemas `ops-app/2` and `ops-role/1`, class
+  `client`, hosts airhub, alphapro, airclient). They validate with `ops-core` 0.1.1.
+- **`sshush health --json`** reads only local state and writes nothing. Its `host` is the fleet's `this` when that is an
+  Ops host id, else the `ops_host` key in `settings.json` (for example `"ops_host": "airhub"`), else
+  `SSHUSH_OPS_HOST`. With none of these it prints no JSON and exits 2; it never guesses a machine identity.
+- **`sshush keys --json`** is metadata only (`keys list` and `keys generate` are unchanged).
+- **Restricted Ops keys** (`sshush mesh ops-keys`, passphrase-free). `sshush mesh authkeys install --to <mac>` puts them
+  in the same marked block with forced commands: `ops-read` → `restrict,command="<HOME>/.local/bin/ops-agent read-only"` (only `sample` and
+  `health`), `ops-act` → `restrict,command="<HOME>/.local/bin/ops-agent act-gate"` (refuses everything in ops-agent 0.1.x), `ops-models` →
+  `restrict,port-forwarding,permitopen="127.0.0.1:11434",permitopen="127.0.0.1:1234",command="/usr/bin/false"` (no
+  commands; model tunnels to those two loopback ports only). `sshush mesh config` adds a stanza per Mac and key
+  (`<mac>-ops-read` ...) with `IdentitiesOnly yes`, `IdentityAgent none`, `BatchMode yes`, `ForwardAgent no` and
+  `ConnectTimeout 3`, so an Ops alias only ever offers its own key. Mesh keys and stanzas are unchanged.
+- **1.1.2:** every Ops forced command uses the destination account's absolute
+  `<HOME>/.local/bin/ops-agent <mode>` (`read-only`, `act`, `act-gate`). `mesh authkeys install` and
+  `mesh ops-act` migrate 1.1.1 bare-name lines. An already-set no-op reports `noop: true`.
+- **1.1.1:** `sshush keys retire` / `sshush keys copy-public` (preview and a typed phrase; key files are never deleted;
+  the public line is copied, never printed). `sshush mesh ops-act` switches the ops-act forced command between
+  `act-gate` and `act`; the choice is persisted so a later `authkeys install` does not revert it (see
+  `paste-blocks/OPS-ACT-UPDATE.md`). `sshush keys --json` adds optional `n_keys`.
 
 ## Configuration
 
@@ -201,6 +256,14 @@ HUDdy (soft contrast) is the default theme; GitHub Dark is second. There are 23 
 
 ssh forwards `TERM` but not `COLORTERM`. When `TERM` names a 24-bit terminal (`xterm-ghostty`, `xterm-kitty`, `*-truecolor`, `*-direct`) or `TERM_PROGRAM` is Ghostty, iTerm or WezTerm, SSHush sets `COLORTERM=truecolor` for itself before the TUI starts, so HUDdy's `#080e19` arrives exact. `NO_COLOR` always wins. For other terminals, forward it yourself: `SetEnv COLORTERM=truecolor` in your client `~/.ssh/config` host entry and `AcceptEnv COLORTERM` in the server's `sshd_config`. When colour still cannot be confirmed over ssh, the activity panel says so once.
 
+**HUDdy Slate (opt-in, 1.1.3).** A quieter, cooler alternate from `huddy-theme` 0.2.0: panels `#090e18`, text
+`#d9e4f1`, accent `#78c8dc`, no pure white. A focused tab and a selected row use `#090e18` text on the `#78c8dc` fill;
+menus stay fully transparent and dialogs keep the see-through, dimmed backdrop. It is never the default and never part of
+the theme list, picker or `t` cycle. Choose it with `sshush themes set slate` (or `sshush themes list --all` to see it),
+or `"theme": "slate"` in `settings.json`; while it is in use it also shows in the Settings dropdown, the theme list and
+the command palette. A saved theme is never overwritten. Switch back with `sshush themes set huddy`.
+Over ssh, use Ghostty (truecolor); the 256- and 16-colour maps for Slate come from `huddy-theme` 0.2.0.
+
 A matching Ghostty (and VS Code, Obsidian, btop) theme is published in [huddy-themes](https://github.com/davidprush/huddy-themes).
 
 ## Security model
@@ -217,8 +280,8 @@ The full model is [THREAT_MODEL.md](THREAT_MODEL.md); how to report a problem is
 
 ## Troubleshooting
 
-- **`scp` of the wheel fails with `Permission denied (publickey)`.** Copy from the host's `.local` alias in your own `~/.ssh/config` (for example `scp host-a.local:/path/to/sshush-1.0.3-py3-none-any.whl ~/Downloads/`), not the bare address: the alias carries your user and key, the bare IP does not.
-- **Wrong interpreter after a pipx install.** Check with `head -1 "$(command -v sshush)"`. If it is not python3.11–3.13, run `pipx reinstall --python python3.13 sshush`. Remember `pipx install --force` ignores `--python`.
+- **`scp` of the wheel fails with `Permission denied (publickey)`.** Copy using the host's alias in your own `~/.ssh/config` (for example `scp host-a:/path/to/sshush-1.1.0-py3-none-any.whl ~/Downloads/`), not the bare address: the alias carries your user and key, the bare IP does not.
+- **Wrong interpreter after a pipx install.** Check with `head -1 "$(command -v sshush)"`. If it is not python3.11–3.13, run `pipx uninstall sshush` and install again with `--python python3.13` as under Install (`pipx reinstall` and `pipx install --force` look for huddy-theme and ops-core on PyPI and fail; `--force` also ignores `--python`).
 - **I want a passphrase-free mesh or GitHub key.** `sshush mesh keys --admin-no-passphrase`, `sshush mesh rekey --purpose mesh-admin --no-passphrase`, `sshush github create --no-passphrase`. Interactively, an empty mesh-admin passphrase asks you to type `NO PASSPHRASE`.
 - **A mesh key has the wrong passphrase setting, or must be replaced.** `sshush mesh rekey --purpose mesh-admin` (preview, `APPROVE REKEY mesh-admin`); the old key is retired and kept. Then re-run `sshush mesh authkeys install --to <mac>` for each Mac the preview names. Undo: `sshush mesh rekey --undo rk_…`.
 - **`route_mismatch: the OS routes 169.254.77.x via enN`** (or `route_conflict` on bridge0). When two interfaces hold 169.254.0.0/16, approve the pinned range too: `sshush policy enable --interface bridge0 --cidr 169.254.77.0/24` (typed `APPROVE PINNED bridge0 169.254.77.0/24`). If macOS itself routes the address via another adapter, fix the route (System Settings > Network, service order) and re-check with `route -n get 169.254.77.2` and `sshush policy check 169.254.77.2`.
@@ -280,4 +343,4 @@ Tests use temporary homes and placeholder hosts (`host-a`, `192.0.2.x`), block a
 
 ## License
 
-MIT, Copyright (c) 2026 David P. Rush. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+MIT License. Copyright (c) 2026 David P. Rush. Author: David P. Rush <davidprush@gmail.com>. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

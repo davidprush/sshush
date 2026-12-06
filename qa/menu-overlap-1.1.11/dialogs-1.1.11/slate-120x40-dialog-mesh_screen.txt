@@ -1,0 +1,41 @@
+SSHush 1.1.11 slate 120x40 dialog mesh_screen (MeshScreen)
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+            ╭──────────────────────────────────────────────────────────────────────────────────────────────╮            
+            │ Mesh: fleet, roles, keys, pins, authorized_keys, matrix                                      │            
+            │ Pick an action, Preview, type the APPROVE line, Approve. Back or Esc returns.                │            
+            │ This Mac: not seeded (action: Seed)                                                          │            
+            │ Members:                                                                                     │            
+            │   (none yet)                                                                                 │            
+            │ Keys: missing mesh-admin, mesh-sync, mesh-tasks                                              │            
+            │ Client fragment: /tmp/sshush-qa-snapshots/state/ssh_config.d/sshush.conf (add the Include    │            
+            │ line yourself)                                                                               │            
+            │ Action         Show the fleet                                                             ▼  │            
+            │                                                                                              │            
+            │ Approval       type the APPROVE line from the preview                                        │            
+            │                                                                                              │            
+            │ ╭─────────╮ ╭─────────╮ ╭──────╮                                                             │            
+            │ │ Preview │ │ Approve │ │ Back │                                                             │            
+            │ ╰─────────╯ ╰─────────╯ ╰──────╯                                                             │            
+            ╰──────────────────────────────────────────────────────────────────────────────────────────────╯            
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        

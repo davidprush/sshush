@@ -76,6 +76,8 @@ _MESH_FORMS = {
     "task.run_now": lambda p: "APPROVE RUN TASK " + str(p["task_id"]),
     "key.create": lambda p: "APPROVE NEW KEYS " + ",".join(p["purposes"]),
     "key.retire": lambda p: "APPROVE RETIRE " + str(p["fingerprint"]),
+    "key.copy_public": lambda p: "APPROVE COPY PUBLIC " + str(p["fingerprint"]),
+    "ops.act": lambda p: f"APPROVE OPS-ACT {p['dst_name']} " + _short(p["plan_sha256"], 16),
     "key.rekey": lambda p: "APPROVE REKEY " + str(p["purpose"]),
     "key.rekey_undo": lambda p: "APPROVE UNDO REKEY " + str(p["rekey_id"]),
     "github.add": lambda p: "APPROVE GITHUB ADD " + str(p["fingerprint"]),

@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sshush"
-version = "1.0.3"
+version = "1.1.11"
 description = "Keyboard-first TUI and CLI for a small SSH mesh of Macs you own: approved subnets, pinned host keys, mesh keys, sync, tasks, app config and GitHub SSH keys, with preview, typed approval and undo."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11,<3.14"
-authors = [{ name = "David P. Rush" }]
+authors = [{ name = "David P. Rush", email = "davidprush@gmail.com" }]
 keywords = ["ssh", "tui", "textual", "macos", "linux", "mesh", "known_hosts"]
 classifiers = [
   "Development Status :: 4 - Beta",
@@ -30,6 +30,9 @@ classifiers = [
 dependencies = [
   "textual>=8.2,<9",
   "rich>=14,<15",
+  # 1.1.0 (Ops Centre S4): installed from the local S3.2 wheels in dist/ (--no-index --find-links), never PyPI.
+  "ops-core>=0.1.1,<0.2",
+  "huddy-theme==0.2.0",
 ]
 
 [project.urls]
@@ -46,6 +49,7 @@ dev = [
   "ruff>=0.8,<1",
   "mypy>=1.13,<2",
   "build>=1.2,<2",
+  "types-jsonschema",
 ]
 
 [project.scripts]
@@ -55,7 +59,7 @@ sshush = "sshush.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-sshush = ["py.typed", "data/restore-path.sh", "data/fleet.example.json"]
+sshush = ["py.typed", "data/restore-path.sh", "data/fleet.example.json", "data/ops-app.toml", "data/ops-role.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

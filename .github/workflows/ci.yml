@@ -1,4 +1,5 @@
-# Not yet run on GitHub Actions; the same commands pass locally on macOS (Python 3.13).
+# ops-core 0.1.1 and huddy-theme 0.2.0 are not published on PyPI at these versions;
+# they ship in wheelhouse/ and must be installed from those files.
 name: CI
 on:
   push:
@@ -20,6 +21,8 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y openssh-server rsync
       - run: python -m pip install -U pip
+      - name: Install first-party wheels (not on PyPI at these versions)
+        run: python -m pip install wheelhouse/ops_core-0.1.1-py3-none-any.whl wheelhouse/huddy_theme-0.2.0-py3-none-any.whl
       - run: python -m pip install -c constraints.txt -e ".[dev]"
       - run: python -m ruff check src tests tools
       - run: python -m mypy src/sshush
@@ -28,6 +31,6 @@ jobs:
         run: |
           python -m build -o "$RUNNER_TEMP/dist"
           python -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install "$RUNNER_TEMP"/dist/sshush-*.whl
+          "$RUNNER_TEMP/venv/bin/pip" install wheelhouse/ops_core-0.1.1-py3-none-any.whl wheelhouse/huddy_theme-0.2.0-py3-none-any.whl "$RUNNER_TEMP"/dist/sshush-*.whl
           "$RUNNER_TEMP/venv/bin/sshush" --version
           "$RUNNER_TEMP/venv/bin/sshush" --plain capabilities

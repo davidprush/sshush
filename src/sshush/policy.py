@@ -20,9 +20,11 @@ from sshush.discover import (
     MainRoute,
     Prefix,
     connected_egress,
-    discover_host,
     linux_route_text,
     parse_proc_net_route,
+)
+from sshush.discover import (
+    discover_host as discover_host,  # re-exported: executors import it from here (tests patch it here)
 )
 from sshush.errors import CapabilityError, PolicyDenied, SSHushError, ValidationError
 from sshush.fsutil import atomic_write, read_nofollow

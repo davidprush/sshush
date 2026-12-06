@@ -15,7 +15,7 @@ Switch themes with `t` (next), `T` (picker), or `sshush themes set ID`.
 | `tomorrow-night` | Tomorrow Night | dark | `#1d1f21` | `#c5c8c6` | `#8abeb7` |
 | `material-dark` | Material Dark | dark | `#212121` | `#eeffff` | `#89ddff` |
 | `github-dark` | GitHub Dark | dark | `#0d1117` | `#e6edf3` | `#39c5cf` |
-| `github-light` | GitHub Light | light | `#ffffff` | `#1f2328` | `#1b7c83` |
+| `github-light` | GitHub Light | light | `#f6f8fa` | `#1f2328` | `#1b7c83` |
 | `pride` | Pride | dark | `#1b1a22` | `#f5f3ff` | `#5bcefa` |
 | `lux-marble` | Lux Marble | light | `#f4f1ea` | `#2b2622` | `#8a6f4d` |
 | `koi` | Koi | dark | `#0e1b22` | `#e8efe9` | `#f2c14e` |

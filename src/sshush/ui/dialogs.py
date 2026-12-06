@@ -25,23 +25,27 @@ from textual.widgets.option_list import Option
 from sshush import __version__
 from sshush.errors import SSHushError
 from sshush.present import presentation
-from sshush.themes import PALETTES
-from sshush.ui.dlayout import HudCheckbox, radio_mark, style_buttons
+from sshush.themes import DEFAULT, OPT_IN_IDS, picker_order
+from sshush.ui.dlayout import HudCheckbox, style_buttons
 
 DIALOG_CSS = """
-SSHushModal { align: center middle; background: $background 40%; }  /* 1.0.1: see-through, dimmed */
+SSHushModal { align: center middle; background: $background !important; }  /* 1.1.6: fully opaque; beats ModalScreen 60% */
 .dialog { width: 96; max-width: 94%; height: auto; max-height: 88%; padding: 0 1;
-          border: round $primary; background: $surface; }
+          border: round $primary; background: $surface; opacity: 1; }
 .dialog.tall { height: auto; max-height: 88%; }
+#theme-dialog { height: 88%; }
+#theme-options { height: 1fr; }
 #theme-options { height: auto; max-height: 16; border: none; padding: 0; }
 .dialog VerticalScroll { height: auto; max-height: 14; }
 #discover-index { width: 8; }
 #discover-pick { width: 1fr; }
 #discover-required, #discover-status { width: 100%; height: auto; }
-.labelled .field-label { width: 14; color: $accent; text-style: bold; }
+.labelled .field-label { width: 14; color: $label-accent; text-style: bold; }
 #discover-dialog { height: 88%; max-height: 88%; }
 #discover-dialog > VerticalScroll#discover-scroll { height: 1fr; max-height: 100%; min-height: 3; }
-.dlg-title { text-style: bold; color: $accent; height: 1; padding: 0; }
+HelpModal .dialog { max-width: 96%; }  /* 1.1.7: one more column at 80x24 so the body can keep a 1-cell right gutter */
+HelpModal #help-body { padding-right: 1; }  /* 1.1.7: 1-cell gutter; long Help lines do not touch the scrollbar */
+.dlg-title { text-style: bold; color: $label-accent; height: 1; padding: 0; }
 .hint { color: $text-muted; height: auto; width: 100%; padding: 0; }
 .row { height: auto; width: 100%; }
 .row > * { width: 1fr; height: 1; min-width: 0; max-width: 100%; margin: 0; }
@@ -55,6 +59,12 @@ SSHushModal { align: center middle; background: $background 40%; }  /* 1.0.1: se
 
 
 class SSHushModal(ModalScreen[Any]):
+    # 1.1.6: override Textual ModalScreen DEFAULT_CSS (background: $background 60%), which otherwise wins.
+    DEFAULT_CSS = """
+    SSHushModal {
+        background: $background;
+    }
+    """
     BINDINGS = [Binding("escape", "cancel", "Cancel", show=False)]
     # 1.0.1: set when the dialog is dismissed or unmounted. A worker thread that finishes later then leaves the UI
     # alone instead of querying nodes that are gone (the 1.0.0 ``NoMatches("#sync-preview")`` race).
@@ -250,20 +260,52 @@ class RemoveDevice(SSHushModal):
 
 
 class ThemeModal(SSHushModal):
+    """1.1.5 (D1, D2): opens on the theme in use (highlighted and marked '✓ … (current)'), so Enter at once keeps it.
+    HUDdy is first (the default), HUDdy Slate next once enabled, a divider, then the others; the list scrolls inside
+    the dialog and a Close button stays in view."""
+
+    def __init__(self, enabled_opt_in: set[str] | None = None) -> None:
+        super().__init__()
+        self._enabled = set(enabled_opt_in or ())
+
     def compose(self) -> ComposeResult:
-        with Vertical(classes="dialog tall"):
+        current = str(getattr(self.app, "theme", "") or "")
+        head, rest = picker_order(self._enabled | ({current} & set(OPT_IN_IDS)))
+        ascii_mode = bool(getattr(self.app, "has_class", lambda _c: False)("ascii-mode"))
+        tick = "*" if ascii_mode else "\u2713"
+
+        def option(palette: Any) -> Option:
+            on = palette.id == current
+            label = f"{tick if on else ' '} {palette.name}"
+            if palette.id == DEFAULT:
+                label += " (default)"
+            if on:
+                label += " (current)"
+            return Option(label, id=palette.id)
+
+        with Vertical(classes="dialog tall", id="theme-dialog"):
             yield Label("Themes", classes="dlg-title")
-            yield Label("Enter applies the highlighted theme and saves it. Esc cancels.", classes="hint")
-            # 1.0.1: template 1.0 radio glyphs, ◆ for the theme in use and ◇ for the others.
-            current = str(getattr(self.app, "theme", "") or "")
-            yield OptionList(
-                *[Option(f"{radio_mark(palette.id == current, self.app)} {palette.name}  {palette.id}", id=palette.id)
-                  for palette in PALETTES],
-                id="theme-options",
-            )
+            yield Label("Enter saves the highlighted theme · Esc or Close keeps yours", classes="hint")
+            yield OptionList(*(option(p) for p in head), None, *(option(p) for p in rest), id="theme-options")
+            with Horizontal(classes="buttons"):
+                yield Button("Close", id="theme-close")
+
+    def on_mount(self) -> None:
+        options = self.query_one("#theme-options", OptionList)
+        current = str(getattr(self.app, "theme", "") or "")
+        try:
+            options.highlighted = options.get_option_index(current)
+        except Exception:  # noqa: BLE001 - an unknown theme id: keep the first entry
+            options.highlighted = 0
+        options.focus()
+        options.scroll_to_highlight()
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         self.dismiss(event.option.id)
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "theme-close":
+            self.dismiss(None)
 
 
 def _looks_like_address(text: str) -> bool:
@@ -676,7 +718,7 @@ class SyncDialog(_OpDialog):
         self._preview = None
         self._cancel = threading.Event()
         self._applying = False
-        self._clients: list[dict] = []
+        self._clients: list[dict[str, Any]] = []
 
     def on_unmount(self) -> None:
         # 1.0.1: a dry run still running when the dialog goes away is told to stop; its result is dropped.
@@ -790,7 +832,7 @@ class SyncDialog(_OpDialog):
         self.query_one("#sync-preview", Static).update("Dry run running. Cancel or Esc stops it.")
         self.run_worker(lambda: self._preview_thread(params, secret), thread=True, exclusive=True)
 
-    def _preview_thread(self, params: dict, secret: str) -> None:
+    def _preview_thread(self, params: dict[str, Any], secret: str) -> None:
         backend = self.app.backend  # type: ignore[attr-defined]
         try:
             device = backend.inventory.get_device(params["remote"])
@@ -826,7 +868,7 @@ class SyncDialog(_OpDialog):
             return
         self._ui(self._show_preview, preview)
 
-    def _show_preview(self, preview) -> None:
+    def _show_preview(self, preview: Any) -> None:
         self._preview = preview
         shown = preview.text
         if preview.executable and preview.confirmation:
@@ -850,7 +892,7 @@ class SyncDialog(_OpDialog):
         self.query_one("#sync-error", Static).update("Apply running. Cancel or Esc stops it.")
         self.run_worker(lambda: self._apply_thread(preview, typed, secret), thread=True, exclusive=True)
 
-    def _apply_thread(self, preview, typed: str, secret: str) -> None:
+    def _apply_thread(self, preview: Any, typed: str, secret: str) -> None:
         backend = self.app.backend  # type: ignore[attr-defined]
         try:
             job = backend.run_foreground(preview, typed, secret or None, self._cancel)
@@ -946,7 +988,7 @@ class BrewDialog(_OpDialog):
             typed = self.query_one("#brew-confirm", Input).value.strip()
             self.run_worker(lambda: self._brew_thread(preview, typed), thread=True, exclusive=True)
 
-    def _brew_thread(self, preview, typed: str) -> None:
+    def _brew_thread(self, preview: Any, typed: str) -> None:
         backend = self.app.backend  # type: ignore[attr-defined]
         try:
             job = backend.run_foreground(preview, typed, None, self._cancel)
@@ -1033,7 +1075,7 @@ class HostDialog(_OpDialog):
         typed = self.query_one("#host-confirm", Input).value.strip()
         self.run_worker(lambda: self._host_thread(preview, typed), thread=True, exclusive=True)
 
-    def _host_thread(self, preview, typed: str) -> None:
+    def _host_thread(self, preview: Any, typed: str) -> None:
         backend = self.app.backend  # type: ignore[attr-defined]
         try:
             job = backend.run_foreground(preview, typed, None, self._cancel)
@@ -1141,7 +1183,7 @@ class MetricsDialog(_OpDialog):
         typed = self.query_one("#met-confirm", Input).value.strip()
         self.run_worker(lambda: self._metrics_thread(preview, typed), thread=True, exclusive=True)
 
-    def _metrics_thread(self, preview, typed: str) -> None:
+    def _metrics_thread(self, preview: Any, typed: str) -> None:
         backend = self.app.backend  # type: ignore[attr-defined]
         try:
             job = backend.run_foreground(preview, typed, None, self._cancel)
@@ -1219,7 +1261,7 @@ class WorkflowDialog(SSHushModal):
 
     def on_mount(self) -> None:
         super().on_mount()
-        self._steps: list[dict] = []
+        self._steps: list[dict[str, Any]] = []
         self._run_id = ""
         self._cancel = threading.Event()
         saved = self.app.backend.workflows.list_workflows()  # type: ignore[attr-defined]
@@ -1295,7 +1337,7 @@ class WorkflowDialog(SSHushModal):
                 raise SSHushError("validation", "choose this machine and the target")
             device = self.app.backend.inventory.get_device(dst)  # type: ignore[attr-defined]
             key = self._selected("#wf-key", "")
-            step: dict = {
+            step: dict[str, Any] = {
                 "key": f"step{len(self._steps) + 1}",
                 "action": action,
                 "src_device_id": src,
@@ -1325,7 +1367,7 @@ class WorkflowDialog(SSHushModal):
         lines = [f"{item['key']} {item['action']} -> {item['device_id']}" for item in self._steps]
         self.query_one("#wf-steps", Static).update("\n".join(lines))
 
-    def _document(self) -> dict:
+    def _document(self) -> dict[str, Any]:
         name = self.query_one("#wf-name", Input).value.strip()
         if not name or not self._steps:
             raise SSHushError("validation", "name the workflow and add a step")
@@ -1375,7 +1417,7 @@ class WorkflowDialog(SSHushModal):
         current = backend.workflows.get_run(run_id)
         self._ui(self._show_run, current)
 
-    def _show_run(self, run: dict) -> None:
+    def _show_run(self, run: dict[str, Any]) -> None:
         self._run_id = run["id"]
         lines = [f"Run {run['id']} {run['status']}"]
         for step in run["steps"]:

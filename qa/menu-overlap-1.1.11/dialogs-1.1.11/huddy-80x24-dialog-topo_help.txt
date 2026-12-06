@@ -1,0 +1,25 @@
+SSHush 1.1.11 huddy 80x24 dialog topo_help (TopologyHelp)
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+  ╭─────────────────────────────────────────────────────────────────────────╮   
+  │ Topology controls                                                       │   
+  │ 2D plan: arrows pan, + and - zoom,  select a node, 0 resets.            │   
+  │ Text list: View, Text list. It names every node and measured link.      │   
+  │ Click a node to select it. The detail pane is the text alternative.     │   
+  │ A solid spoke is a measured VERIFIED link. Other results are dotted and │   
+  │ named.                                                                  │   
+  │ Demo spokes say ILLUSTRATIVE and are not connections.                   │   
+  │  Close                                                                  │   
+  ╰─────────────────────────────────────────────────────────────────────────╯   
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                

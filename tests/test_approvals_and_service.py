@@ -73,8 +73,20 @@ def test_approval_is_exact_and_cannot_be_replayed(tmp_path: Path):
     assert raised
 
 
-def test_service_lifecycle_reconnect_cancel_and_restart(tmp_path: Path, monkeypatch):
+def _until(check, timeout: float = 45.0, step: float = 0.05):
+    """1.1.5 (D8): wait for a condition rather than a fixed time, so a loaded machine only makes the test slower."""
+    deadline = time.monotonic() + timeout
+    value = check()
+    while not value and time.monotonic() < deadline:
+        time.sleep(step)
+        value = check()
+    return value
+
+
+def test_service_lifecycle_reconnect_cancel_and_restart(tmp_path: Path, monkeypatch, request):
     backend = Backend(tmp_path / "state", demo=False)
+    # never leave a service behind for the next test, whatever happens here
+    request.addfinalizer(lambda: stop_service(backend.paths, wait=10))
     address = _enable_loopback(backend)
     monkeypatch.setenv("ALL_PROXY", "http://proxy.example:9")
     monkeypatch.setenv("SSH_AUTH_SOCK", "/tmp/not-an-agent")
@@ -108,25 +120,20 @@ def test_service_lifecycle_reconnect_cancel_and_restart(tmp_path: Path, monkeypa
     approval = backend.approve(preview, fingerprint)
     queued = backend.submit(approval["id"])
     assert queued["status"] == "queued"
-    start_service(backend.paths)
-    deadline = time.time() + 8
-    final = queued
-    while time.time() < deadline:
-        final = backend.jobs.get(queued["id"])
-        if final["status"] not in {"queued", "running"}:
-            break
-        time.sleep(0.1)
+    start_service(backend.paths, wait=30)
+    _until(lambda: backend.jobs.get(queued["id"])["status"] not in {"queued", "running"})
+    final = backend.jobs.get(queued["id"])
     assert final["status"] == "succeeded"
     assert final["success"] is True
     text = backend.paths.known_hosts.read_text()
     assert "sshush-" + device["id"] in text
     assert "StrictHostKeyChecking=no" not in text
-    stopped = stop_service(backend.paths)
-    assert stopped["stopped"] is True
-    assert status_service(backend.paths)["running"] is False
+    stopped = stop_service(backend.paths, wait=30)
+    assert stopped["stopped"] is True, stopped
+    assert _until(lambda: status_service(backend.paths)["running"] is False)
     # Reconnect: start again and a new queued job is still durable.
-    start_service(backend.paths)
-    assert status_service(backend.paths)["running"] is True
+    start_service(backend.paths, wait=30)
+    assert _until(lambda: status_service(backend.paths)["running"] is True)
     events_before = len(backend.jobs.list_client_events())
     backend.service_status()
     kinds = [item["kind"] for item in backend.jobs.list_client_events()]
@@ -139,11 +146,9 @@ def test_service_lifecycle_reconnect_cancel_and_restart(tmp_path: Path, monkeypa
         payload={"action": "ssh.connect_check"},
         approval_id=None,
     )
-    stop_service(backend.paths)
+    assert (gone := stop_service(backend.paths, wait=30))["stopped"] is True, gone
     # The stop path does not reconcile; the next start does.
-    if backend.jobs.get(running["id"])["status"] != "running":
-        pass
-    start_service(backend.paths)
+    start_service(backend.paths, wait=30)
     assert backend.jobs.get(running["id"])["status"] == "interrupted"
     assert not is_success("interrupted")
     # Cancellation of a sleeping ssh child.
@@ -155,23 +160,19 @@ def test_service_lifecycle_reconnect_cancel_and_restart(tmp_path: Path, monkeypa
     sleep_script.chmod(0o755)
     monkeypatch.setenv("SSHUSH_SSH_BIN", str(sleep_script))
     # The already-running service inherited the previous binary. Restart to pick up the sleeper.
-    stop_service(backend.paths)
-    start_service(backend.paths)
+    assert (gone := stop_service(backend.paths, wait=30))["stopped"] is True, gone
+    start_service(backend.paths, wait=30)
     user_key = backend.generate_key("mesh", "alice@lab", passphrase=None, confirm_empty=True)
     connect = backend.preview_connect(
         device["id"], device["id"], device["endpoints"][0]["id"], user_key["id"]
     )
     capproval = backend.approve(connect, connect.confirmation)
     job = backend.submit(capproval["id"])
-    deadline = time.time() + 8
-    while time.time() < deadline and backend.jobs.get(job["id"])["status"] == "queued":
-        time.sleep(0.05)
+    _until(lambda: backend.jobs.get(job["id"])["status"] != "queued")
     backend.cancel(job["id"])
-    deadline = time.time() + 8
-    while time.time() < deadline and backend.jobs.get(job["id"])["status"] in {"queued", "running"}:
-        time.sleep(0.05)
+    _until(lambda: backend.jobs.get(job["id"])["status"] not in {"queued", "running"})
     assert backend.jobs.get(job["id"])["status"] == "cancelled"
-    stop_service(backend.paths)
+    assert (gone := stop_service(backend.paths, wait=30))["stopped"] is True, gone
     assert pid_is_our_service(1) is False
     backend.paths.pid_path.write_text("1\n", encoding="utf-8")
     result = stop_service(backend.paths)

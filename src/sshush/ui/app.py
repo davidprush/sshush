@@ -35,7 +35,7 @@ from sshush import PROJECT_URL, __version__
 from sshush.backend import MESH_ACTIONS, RETAINED_ACTIONS, Backend, Preview
 from sshush.errors import SSHushError
 from sshush.present import presentation
-from sshush.themes import DEFAULT, NAMES, PALETTES, fallback_palette, get
+from sshush.themes import DEFAULT, NAMES, OPT_IN, OPT_IN_IDS, PALETTES, fallback_palette, get, picker_order
 from sshush.ui.dialogs import (
     DIALOG_CSS,
     DeviceForm,
@@ -47,13 +47,17 @@ from sshush.ui.dialogs import (
 )
 from sshush.ui.dlayout import (
     ACTIVITY_H,
+    KEY_HINT,
     SHORT_CLASS,
     SHORT_H,
     HudCheckbox,
     button_tcss,
     button_width,
+    state_label,
     style_buttons,
 )
+from sshush.ui.hudfit import Pair as HudPair
+from sshush.ui.hudfit import fit as hud_fit
 from sshush.ui.menubar import SEP, Item, Menu, MenuBar, MenuScreen
 from sshush.ui.meshview import MeshView
 from sshush.validate import color_mode
@@ -89,10 +93,26 @@ class SSHushApp(App[None]):
     #body { height: 1fr; }
     #sidebar { width: 38%; min-width: 24; height: 1fr; padding: 0; border: round $primary 40%; }
     #sidebar:focus-within { border: round $primary; }
+    /* 1.1.4 (V1): an unfocused pane keeps its dim border; its title and subtitle read 4.5:1 ($label-dim) */
+    #sidebar, #main-tabs { border-title-color: $label-dim; border-subtitle-color: $label-dim; }
+    /* 1.1.5 (V2): the focused pane title and subtitle read 4.5:1 ($label-focus is $primary lifted where needed) */
+    #sidebar:focus-within, #main-tabs:focus-within { border-title-color: $label-focus; border-subtitle-color: $label-focus; }
+    /* 1.1.4 (V3): under 88 columns the Hosts pane sits above the Selected pane (b hides it) */
+    #body.stacked { layout: vertical; }
+    #body.stacked #sidebar { width: 100%; min-width: 0; }
     #view-label { width: 100%; height: 1; padding: 0 1; color: $text-muted; background: $boost; }
     #sidebar-note { height: 1; color: $text-muted; padding: 0 1; }
     #sidebar.narrow-hidden { display: none; }
     #device-list { height: 1fr; background: transparent; }
+    /* 1.1.5 (V6): a short host list is followed by a one-line hint instead of a tall empty pane */
+    #hosts-foot { height: 1; padding: 0 1; color: $text-muted; display: none; }
+    /* 1.1.5 (V5): scrollbars draw a theme-coloured thumb on a panel-coloured track */
+    * { scrollbar-background: $panel; scrollbar-background-hover: $panel; scrollbar-background-active: $panel;
+        scrollbar-color: $primary 55%; scrollbar-color-hover: $primary 80%; scrollbar-color-active: $primary;
+        scrollbar-corner-color: $panel; }
+    /* 1.1.5 (V1): a Select prompt and its arrow read 4.5:1 like an Input placeholder */
+    SelectCurrent Static#label, SelectCurrent .arrow { color: $text-placeholder; }
+    SelectCurrent.-has-value Static#label { color: $foreground; }
     #main-tabs { width: 1fr; height: 1fr; margin: 0 0 0 1; border: round $primary 40%; }
     #main-tabs:focus-within { border: round $primary; }
     #main-tabs Tabs Tab { padding: 0; margin: 0 1 0 0; color: $text-muted; text-style: none; }
@@ -102,13 +122,16 @@ class SSHushApp(App[None]):
     #main-tabs Tabs:blur Tab.-active { color: $foreground; }
     #main-tabs Tabs:focus Tab.-active { color: $block-cursor-foreground; background: $block-cursor-background; }
     TabPane { padding: 0 1; }
-    #activity { height: 8; padding: 0 1; background: $surface; border-top: solid $panel; color: $foreground;
+    /* 1.1.4 (V4): the activity panel is as tall as its lines (3 to 8 rows); the panes above get the rest */
+    #activity { height: auto; max-height: 8; padding: 0 1; background: $surface; border-top: solid $panel;
+                color: $foreground;
                 text-wrap: nowrap; text-overflow: ellipsis; }
     #activity.hidden { display: none; }
-    #hud { height: 2; padding: 0; background: $panel; color: $foreground; text-wrap: nowrap; text-overflow: ellipsis; }
-    .status-verified { color: $success; text-style: bold; }
-    .status-failed { color: $error; text-style: bold; }
-    .status-partial { color: $warning; text-style: bold; }
+    #hud { height: 2; padding: 0; background: $panel; color: $hud-value; text-wrap: nowrap; text-overflow: ellipsis; }
+    DataTable > .datatable--header { color: $hud-value; }  /* 1.1.5 (V2): 4.5:1 on the panel-coloured header */
+    .status-verified { color: $label-success; text-style: bold; }
+    .status-failed { color: $label-error; text-style: bold; }
+    .status-partial { color: $label-warning; text-style: bold; }
     .status-muted { color: $text-muted; }
     #preview-body, #topology-view, #inventory-detail, #policy-view, #job-detail, #check-preview-body {
         padding: 0 1;
@@ -121,7 +144,7 @@ class SSHushApp(App[None]):
     Select { height: 1; }
     Checkbox { height: 1; border: none; padding: 0; background: transparent; }
     Checkbox:focus { border: none; text-style: none; }
-    Checkbox:focus > .toggle--label { color: $primary; background: transparent; text-style: none; }
+    Checkbox:focus > .toggle--label { color: $label-focus; background: transparent; text-style: none; }
     Select > SelectCurrent { height: 1; border: none; padding: 0 1; }
     Button { max-width: 100%; }
     Input, Select { min-width: 0; max-width: 100%; }
@@ -181,6 +204,7 @@ class SSHushApp(App[None]):
         self._menu_open = False
         self._handoff = False
         self._return_focus: Any = None
+        self._opted_in: set[str] = set()
         self._activity: deque[str] = deque(maxlen=ACTIVITY_H - 3)
         self.menus = self._build_menus()
 
@@ -188,7 +212,11 @@ class SSHushApp(App[None]):
     def available_themes(self) -> dict[str, Any]:
         """The 22 Dirlume themes plus HUDdy (1.0.1, the default). With only 256 or 16 colours, HUDdy and GitHub Dark
         use their explicit fallback maps (template 1.0 §6.4) so background, surface and panel stay distinct."""
-        return {palette.id: self._palette_for_console(palette).textual() for palette in PALETTES}
+        # 1.1.3: an opt-in theme (HUDdy Slate) is listed once it has been chosen (saved theme, ``themes set``, action);
+        # until then the list is exactly the 1.1.2 themes.
+        opted_in: set[str] = getattr(self, "_opted_in", set())
+        shown = PALETTES + tuple(palette for palette in OPT_IN if palette.id in opted_in)
+        return {palette.id: self._palette_for_console(palette).textual() for palette in shown}
 
     def _palette_for_console(self, palette: Any) -> Any:
         # The console is not yet created while App.__init__ runs. A headless app (tests, snapshots) has no terminal
@@ -248,9 +276,12 @@ class SSHushApp(App[None]):
         with Horizontal(id="body"):
             with Vertical(id="sidebar") as sidebar:
                 sidebar.border_title = "Hosts"
-                yield Label("Devices  ·  n adds, Enter selects", id="view-label")
+                # 1.1.5 (V4): key hints drawn like the status-bar labels
+                yield Label(f"Devices  {KEY_HINT.format(key='n')} add · {KEY_HINT.format(key='Enter')} select",
+                            id="view-label")
                 yield Static("", id="sidebar-note")
                 yield ListView(id="device-list")
+                yield Static("", id="hosts-foot")
             with TabbedContent(id="main-tabs") as tabs:
                 tabs.border_title = "Selected"
                 with TabPane("Inventory", id="tab-inventory"):
@@ -345,7 +376,7 @@ class SSHushApp(App[None]):
         style_buttons(self)
 
     async def on_mount(self) -> None:
-        for palette in PALETTES:
+        for palette in PALETTES + OPT_IN:
             self.register_theme(self._palette_for_console(palette).textual())
         # 1.0.2: the status bar (THEME label and every chip) is redrawn whenever the active theme changes, by any path:
         # Themes menu, t/T, the Settings dropdown, the command palette, a saved or aliased theme at startup.
@@ -353,6 +384,7 @@ class SSHushApp(App[None]):
         # 1.0.1: a settings file from 1.0.0 is switched to HUDdy once; every later pick is kept.
         migrated = self.backend.settings.migrate_theme()
         saved = self.backend.settings.load()
+        self._ensure_theme_option(str(saved["theme"]))
         self.theme = str(saved["theme"])
         select = self.query_one("#theme-select", Select)
         if select.value != self.theme:
@@ -401,7 +433,7 @@ class SSHushApp(App[None]):
                 "LaunchAgent tasks (l), app config and shell env (c),",
                 "GitHub SSH keys (g), changes and undo (u). Also sshush --help.",
                 "Respects NO_COLOR.",
-                f"State: {self.backend.paths.root}",
+                f"State: {state_label(self.backend.paths.root, demo=bool(self.backend.demo))}",
                 f"Project: {PROJECT_URL}",
             ]
         )
@@ -437,6 +469,7 @@ class SSHushApp(App[None]):
             self._fill_topology()
 
     def on_resize(self, event: Any) -> None:
+        self.call_after_refresh(self._update_status)  # 1.1.4 (V3): refit the status bar to the new width
         self.set_class(event.size.height < SHORT_H, SHORT_CLASS)
         self._apply_activity(event.size.height)
         self._apply_sidebar(event.size.width)
@@ -488,7 +521,7 @@ class SSHushApp(App[None]):
             if str(tab.label) != labels[level]:
                 tab.label = labels[level]
         bar = self.query_one(MenuBar)
-        brand = f"SSHush {__version__}" if self.size.width >= 100 else "SSHush"
+        brand = f"SSHush {__version__}"  # 1.1.4 (V3): MenuBar drops the version only if the titles would not fit
         if bar.brand != brand:
             bar.brand = brand
             bar.refresh()
@@ -503,21 +536,35 @@ class SSHushApp(App[None]):
         elif choice is False:
             sidebar.display = True
         else:
-            sidebar.display = width >= 88
-        # Dirlume: one free cell between the two panes; none when the main pane is alone.
+            # 1.1.4 (V3): a narrow screen stacks the Hosts pane above the details instead of hiding it. On a narrow AND
+            # short screen (80x24) the stacked pane is shown with the Inventory tab and folds away on the other tabs, so
+            # their content (the topology map, forms, tables) keeps its full height; b shows it anywhere.
+            folded = width < 88 and self.size.height < SHORT_H and self._active_tab() != "tab-inventory"
+            sidebar.display = not folded
+        stacked = bool(sidebar.display) and width < 88
+        for body in self.query("#body"):
+            body.set_class(stacked, "stacked")
+        if stacked:
+            # border, label and 4 host rows on a short screen; 7 host rows when there is room
+            sidebar.styles.height = 7 if self.size.height < SHORT_H else 10
+        else:
+            sidebar.styles.height = "1fr"
+        # Dirlume: one free cell between the two panes; none when the main pane is alone or below.
         for tabs in self.query("#main-tabs"):
-            tabs.styles.margin = (0, 0, 0, 1 if sidebar.display else 0)
+            tabs.styles.margin = (0, 0, 0, 1 if sidebar.display and not stacked else 0)
         found = self.query("#sidebar-note")
         if not found:
             return
         note = found.first()
         if not isinstance(note, Static):
             return
-        if choice is False and width < 88:
-            note.update("Shown. Narrow. Press b.")
-            note.display = True
-        else:
-            note.display = False
+        note.display = False  # 1.1.4 (V3): the stacked pane needs no "narrow" note
+
+    def _active_tab(self) -> str:
+        found = self.query("#main-tabs")
+        if not found:
+            return "tab-inventory"
+        return str(getattr(found.first(), "active", "") or "tab-inventory")
 
     def _sidebar_shown(self) -> bool:
         found = self.query("#sidebar")
@@ -541,7 +588,7 @@ class SSHushApp(App[None]):
 
     def action_set_theme(self, theme_id: str) -> None:
         """Themes menu: choose a theme (same as the Settings dropdown, t or T)."""
-        if theme_id in NAMES:
+        if theme_id in NAMES or theme_id in OPT_IN_IDS:
             self._apply_theme(theme_id)
 
     # ---- 0.7.0 status pane (Dirlume activity panel + HUD) -------------------
@@ -592,25 +639,53 @@ class SSHushApp(App[None]):
         ]
         lines += [f"  {item}" for item in self._activity]
         activity.update("\n".join(lines))
-        hud.update(
-            Text.assemble(
-                *self._hud_pairs([
-                    ("MODE", "demo" if self.backend.demo else "live"), ("HOSTS", str(len(devices))),
-                    ("KEYS", str(len(keys))), ("LINKS", f"{verified}/{len(links)} verified"),
-                    ("THEME", get(self.theme).name), ("STATE", str(self.backend.paths.root)),
-                ]),
-                "\n",
-                *self._hud_pairs([
-                    ("SELECTED", name), ("TAB", tab or "-"), ("NET", "no contact at startup"),
-                    ("SERVICE", "running" if self._svc_running else "not needed"), ("HELP", "? keys  F10 menu"),
-                ]),
-                no_wrap=True,
-            )
-        )
+        # 1.1.4 (V3): both rows fit the width; STATE is cut at its head (a path), HELP is never dropped.
+        width = hud.size.width or self.size.width or 120
+        root = state_label(self.backend.paths.root, demo=bool(self.backend.demo))  # 1.1.5 (V3)
+        self._size_host_list(len(devices))
+        svc = "running" if self._svc_running else "not needed"
+        row1 = hud_fit([
+            HudPair("MODE", "demo" if self.backend.demo else "live"), HudPair("HOSTS", str(len(devices))),
+            HudPair("KEYS", str(len(keys))), HudPair("LINKS", f"{verified}/{len(links)} verified", f"{verified}/{len(links)}"),
+            HudPair("THEME", get(self.theme).name, cut="head"), HudPair("STATE", root, cut="tail"),
+        ], width, [("short", "LINKS"), ("drop", "STATE"), ("drop", "KEYS"), ("drop", "LINKS")])
+        row2 = hud_fit([
+            HudPair("SELECTED", name, cut="head"), HudPair("TAB", tab or "-"),
+            HudPair("NET", "no contact at startup", "no contact"),
+            HudPair("SERVICE", svc, "on" if self._svc_running else "off"),
+            HudPair("HELP", "? keys  F10 menu", "? F10"),
+        ], width, [("short", "SERVICE"), ("short", "NET"), ("drop", "NET"), ("drop", "SERVICE"), ("drop", "TAB"),
+                   ("short", "HELP")])
+        hud.update(Text.assemble(*self._hud_pairs(row1), "\n", *self._hud_pairs(row2), no_wrap=True))
+
+    def _size_host_list(self, count: int) -> None:
+        """1.1.5 (V6): beside the details (not stacked), a list shorter than the pane is as tall as its hosts and is
+        followed by a hint line ('6 hosts · press n to add'); a long list fills the pane and scrolls as before."""
+        found = self.query("#hosts-foot")
+        if not found:
+            return
+        foot = found.first(Static)
+        listing = self.query_one("#device-list")
+        side = self.query_one("#sidebar")
+        stacked = any(body.has_class("stacked") for body in self.query("#body"))
+        room = side.content_region.height - 3  # the hint row, the note row and the foot row
+        fit = bool(side.display and not stacked and count < room)
+        want = (fit, count if fit else -1)
+        if getattr(self, "_host_fit", None) == want:
+            return  # unchanged: no relayout on every status refresh
+        self._host_fit = want
+        if fit:
+            listing.styles.height = max(count, 0)
+            foot.update(f"{count} hosts · press n to add" if count else "No hosts yet · press n to add")
+            foot.display = True
+        else:
+            listing.styles.height = "1fr"
+            foot.display = False
 
     def _hud_pairs(self, pairs: list[tuple[str, str]]) -> list[Any]:
         theme = self.current_theme
-        label = f"bold {theme.background or '#000000'} on {theme.primary or '#7aa2f7'}"
+        ink = (theme.variables or {}).get("hud-label") or theme.background or "#000000"  # 1.1.4 (V1): 4.5:1+
+        label = f"bold {ink} on {theme.primary or '#7aa2f7'}"
         out: list[Any] = []
         for key, value in pairs:
             out += [(f" {key} ", label), f" {value} "]
@@ -638,6 +713,7 @@ class SSHushApp(App[None]):
             return
         if self.backend.settings.load()["active_tab"] != tab_id:
             self.backend.settings.save({"active_tab": tab_id})
+        self._apply_sidebar(self.size.width)  # 1.1.4 (V3): the stacked Hosts pane folds away off Inventory at 80x24
         self.call_after_refresh(self._fit_rows)
         self._update_status()
 
@@ -671,8 +747,12 @@ class SSHushApp(App[None]):
         nxt = NAMES[(NAMES.index(current) + 1) % len(NAMES)]
         self._apply_theme(nxt)
 
+    def _enabled_opt_in(self) -> set[str]:
+        """Opt-in themes (HUDdy Slate) that have been chosen at least once, plus the one in use."""
+        return set(getattr(self, "_opted_in", set())) | ({self.theme} & set(OPT_IN_IDS))
+
     def action_theme_modal(self) -> None:
-        self._overlay(ThemeModal(), self._theme_chosen)
+        self._overlay(ThemeModal(self._enabled_opt_in()), self._theme_chosen)
 
     def _theme_chosen(self, theme_id: str | None) -> None:
         if theme_id:
@@ -695,8 +775,20 @@ class SSHushApp(App[None]):
         self.theme = event.value
         self._apply_appearance()
 
+    def _ensure_theme_option(self, theme_id: str) -> None:
+        """1.1.3: the Settings dropdown lists the 24 default themes only; an opt-in theme (HUDdy Slate) is added to it
+        while that theme is the one in use, so the dropdown can show it. Default screens are unchanged."""
+        if theme_id not in OPT_IN_IDS:
+            return
+        self._opted_in.add(theme_id)
+        select = self.query_one("#theme-select", Select)
+        options = [(palette.name, palette.id) for palette in PALETTES]
+        options += [(palette.name, palette.id) for palette in OPT_IN if palette.id == theme_id]
+        select.set_options(options)
+
     def _apply_theme(self, theme_id: str) -> None:
         self.backend.set_theme(theme_id)
+        self._ensure_theme_option(theme_id)
         self.theme = theme_id
         self._apply_appearance()
         self._update_status()
@@ -774,11 +866,14 @@ class SSHushApp(App[None]):
 
         def theme_items() -> list[Item]:
             # Dirlume's Themes menu: every theme as a radio item (same themes as the Settings dropdown).
-            return [
-                Item(palette.name, f"set_theme('{palette.id}')", checked=partial(self._theme_is, palette.id),
-                     radio=True)
-                for palette in PALETTES
-            ]
+            # 1.1.5 (D2): HUDdy first (the default), HUDdy Slate next once enabled, a divider, then the others.
+            head, rest = picker_order(self._enabled_opt_in())
+
+            def item(palette: Any) -> Item:
+                label = f"{palette.name} (default)" if palette.id == DEFAULT else palette.name
+                return Item(label, f"set_theme('{palette.id}')", checked=partial(self._theme_is, palette.id), radio=True)
+
+            return [*(item(p) for p in head), SEP, *(item(p) for p in rest)]
 
         def network_items() -> list[Item]:
             return [
@@ -865,7 +960,7 @@ class SSHushApp(App[None]):
             # coroutine. Before 0.5.2 it was never awaited, so File > Quit did nothing.
             self.run_worker(result, exclusive=False)
 
-    def on_key(self, event) -> None:
+    def on_key(self, event: Any) -> None:
         if len(self.screen_stack) > 1 or not str(event.key).startswith("alt+"):
             return
         letter = str(event.key)[-1]

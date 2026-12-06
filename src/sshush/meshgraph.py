@@ -15,10 +15,12 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from functools import lru_cache
+from typing import Any
 
 from rich.text import Text
 
-from sshush.themes import Palette, get
+from sshush.themes import Palette, get, readable_on
 
 _BRAILLE = ((0x01, 0x08), (0x02, 0x10), (0x04, 0x20), (0x40, 0x80))
 
@@ -103,7 +105,7 @@ class Camera3D:
         self.user_adjusted = False
 
 
-def build_mesh(devices: list[dict], links: list[dict], *, demo: bool) -> Mesh:
+def build_mesh(devices: list[dict[str, Any]], links: list[dict[str, Any]], *, demo: bool) -> Mesh:
     """Place the local machine at the origin and remotes on a rising ring."""
     ordered = sorted(devices, key=lambda item: (item.get("origin") != "local", str(item.get("display_name"))))
     locals_ = [item for item in ordered if item.get("origin") == "local"]
@@ -138,7 +140,7 @@ def build_mesh(devices: list[dict], links: list[dict], *, demo: bool) -> Mesh:
     return Mesh(tuple(nodes), tuple(edges), demo, note)
 
 
-def _node(host: dict, pos: tuple[float, float, float]) -> MeshNode:
+def _node(host: dict[str, Any], pos: tuple[float, float, float]) -> MeshNode:
     ends = tuple(f"{ep.get('host')}:{ep.get('port')}" for ep in host.get("endpoints") or [])
     return MeshNode(
         str(host["id"]),
@@ -384,7 +386,7 @@ def _render_3d_braille(mesh: Mesh, cam: Camera3D, cols: int, rows: int, selected
         room = max(1, cols - cell_x)
         labels[cell_y * cols + cell_x] = (node.label[:room], color)
     out = Text(no_wrap=True, overflow="crop")
-    out.append(_fit(f"3D  solid=verified  dashed=illustrative  dotted=other  {mesh.note}", cols) + "\n", style=pal.foreground)
+    out.append(_fit(f"3D  solid=verified  dashed=illustrative  dotted=other  {mesh.note}", cols) + "\n", style=text_ink(pal.foreground, pal))
     for row in range(body_rows):
         col = 0
         while col < cols:
@@ -394,16 +396,16 @@ def _render_3d_braille(mesh: Mesh, cam: Camera3D, cols: int, rows: int, selected
                 for ch in text:
                     if col >= cols:
                         break
-                    out.append(ch, style=f"bold {color}")
+                    out.append(ch, style=f"bold {text_ink(color, pal)}")
                     col += 1
                 continue
             if bits[cell]:
-                out.append(chr(0x2800 + bits[cell]), style=colors[cell])
+                out.append(chr(0x2800 + bits[cell]), style=edge_ink(colors[cell], pal))
             else:
                 out.append(" ")
             col += 1
         out.append("\n")
-    out.append(_fit("rotate arrows  pan shift-arrows  zoom +-  select []  0 reset", cols), style=pal.muted)
+    out.append(_fit("rotate arrows  pan shift-arrows  zoom +-  select []  0 reset", cols), style=text_ink(pal.muted, pal))
     return out
 
 
@@ -453,7 +455,7 @@ def cycle_ids(mesh: Mesh, current: str | None, step: int) -> str | None:
     return ids[(ids.index(current) + step) % len(ids)]
 
 
-def describe(mesh: Mesh, node_id: str | None, metrics: dict | None = None) -> str:
+def describe(mesh: Mesh, node_id: str | None, metrics: dict[str, Any] | None = None) -> str:
     node = mesh.node(node_id) if node_id else None
     if node is None:
         return mesh.note + "\nSelect a node. Nothing is implied by an empty picture."
@@ -560,11 +562,36 @@ def _stamp_text(
         col = x + index
         if 0 <= col < cols:
             grid[y][col] = ch
-            styles[y][col] = color
+            styles[y][col] = TEXT_MARK + color  # 1.1.5 (V2): text, lifted to 4.5:1 when drawn
 
 
 def _fit(text: str, cols: int) -> str:
     return text[:cols]
+
+
+TEXT_MARK = "T:"
+
+
+@lru_cache(maxsize=256)
+def _lift(colour: str, background: str, surface: str) -> str:
+    return readable_on(colour, (background, surface), 4.5)
+
+
+def text_ink(colour: str, pal: Palette) -> str:
+    """1.1.5 (V2): a colour for words in the mesh view (labels, captions) that reads 4.5:1 on the view."""
+    return _lift(colour, pal.background, pal.surface)
+
+
+def edge_ink(colour: str, pal: Palette) -> str:
+    """1.1.6: spokes (including the illustrative '~') are non-text graphics. They read at least 3:1 on the
+    background and the surface, and 4.5:1 wherever a lift can reach it (readable_on always can)."""
+    return _lift(colour, pal.background, pal.surface)
+
+
+def _resolve(style: str, pal: Palette) -> str:
+    if style.startswith(TEXT_MARK):
+        return text_ink(style[len(TEXT_MARK):], pal)
+    return edge_ink(style, pal) if style else pal.foreground
 
 
 def _text_from(grid: list[list[str]], styles: list[list[str]], pal: Palette) -> Text:
@@ -574,12 +601,12 @@ def _text_from(grid: list[list[str]], styles: list[list[str]], pal: Palette) -> 
         color = ""
         for ch, style in zip(row, styles[y], strict=True):
             if style != color and run:
-                out.append(run, style=color or pal.foreground)
+                out.append(run, style=_resolve(color, pal))
                 run = ""
             color = style
             run += ch
         if run:
-            out.append(run, style=color or pal.foreground)
+            out.append(run, style=_resolve(color, pal))
         if y < len(grid) - 1:
             out.append("\n")
     return out

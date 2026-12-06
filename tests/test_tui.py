@@ -84,10 +84,13 @@ async def test_add_device_preview_modal_and_narrow(tmp_path):
     narrow = SSHushApp(tmp_path / "state", demo=False)
     async with narrow.run_test(size=(60, 24)) as pilot:
         await pilot.pause()
-        assert pilot.app.query_one("#sidebar").display is False
+        pilot.app.action_show_tab("tab-inventory")  # the earlier session saved another tab
+        await pilot.pause()
+        assert pilot.app.query_one("#sidebar").display is True  # 1.1.4 (V3): stacked above the details
+        assert pilot.app.query_one("#body").has_class("stacked")
         await pilot.press("b")
         await pilot.pause()
-        assert pilot.app.query_one("#sidebar").display is True
+        assert pilot.app.query_one("#sidebar").display is False
 
 
 @pytest.mark.asyncio
@@ -110,7 +113,8 @@ async def test_all_themes_and_settings_persist(tmp_path):
         await pilot.press("T")
         await pilot.pause()
         assert pilot.app.screen.__class__.__name__ == "ThemeModal"
-        pilot.app.screen.query_one("#theme-options").highlighted = NAMES.index("nord")
+        options = pilot.app.screen.query_one("#theme-options")
+        options.highlighted = options.get_option_index("nord")  # 1.1.5 (D2): HUDdy first, so look the row up
         await pilot.press("enter")
         await pilot.pause()
         assert pilot.app.theme == "nord"

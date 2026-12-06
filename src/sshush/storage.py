@@ -124,6 +124,16 @@ def sqlite_backup(source: Path, dest: Path) -> None:
         raise SSHushError("symlink_refused", "refusing to back up a symlink database")
     if dest.exists() or dest.is_symlink():
         raise SSHushError("backup_exists", "a backup already exists")
+    # 1.1.4: the backup holds the same rows as the database, so it gets the same 0600 mode. The file is created
+    # empty with O_EXCL (never through a symlink, never readable by others) before SQLite opens it.
+    import os
+
+    try:
+        fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    except FileExistsError as exc:
+        raise SSHushError("backup_exists", "a backup already exists") from exc
+    os.close(fd)
+    os.chmod(dest, 0o600)
     src = sqlite3.connect(source)
     dst = sqlite3.connect(dest)
     try:

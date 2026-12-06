@@ -2,6 +2,6 @@
 
 from __future__ import annotations
 
-__version__ = "1.0.3"
-STAGE = "1.0.3"
+__version__ = "1.1.11"
+STAGE = "1.1.11"
 PROJECT_URL = "https://github.com/davidprush/sshush"

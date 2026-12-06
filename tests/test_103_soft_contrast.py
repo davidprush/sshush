@@ -91,7 +91,9 @@ def test_huddy_soft_contrast():
     assert contrast(h.foreground, bg) == pytest.approx(12.21, abs=0.01)  # Spec §2.1
     assert contrast(sf, bg) >= 1.09 and contrast(pn, bg) >= 1.25 and contrast(pn, sf) > 1.1  # distinct panes
     for name, value in button_tokens(h).items():
-        if name.endswith("-text") or name.endswith("-text-hover"):
+        if name == "btn-disabled-text":  # 1.1.5: disabled labels are exempt from 4.5:1 and held at 3.2:1
+            assert contrast(value, sf) >= 3.2 and contrast(value, bg) >= 3.2, (name, value)
+        elif name.endswith("-text") or name.endswith("-text-hover"):
             assert contrast(value, sf) >= 4.5 and contrast(value, bg) >= 4.5, (name, value)
 
 
@@ -103,7 +105,9 @@ def test_selection_tokens_follow_the_rule():
         if palette.dark and contrast(palette.background, palette.primary) >= 4.5:
             assert tokens == {"block-cursor-foreground": palette.background, "block-cursor-background": palette.primary}
         else:
-            assert tokens == {}
+            # 1.1.5 (V2): every theme gets explicit cursor ink that is readable on the cursor fill
+            assert set(tokens) == {"block-cursor-foreground", "block-cursor-background"}
+            assert contrast(tokens["block-cursor-foreground"], tokens["block-cursor-background"]) >= 4.5
     assert selection_tokens(BY_ID["huddy"]) and selection_tokens(BY_ID["github-dark"])
 
 

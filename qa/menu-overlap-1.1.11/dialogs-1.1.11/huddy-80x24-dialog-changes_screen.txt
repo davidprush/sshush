@@ -1,0 +1,25 @@
+SSHush 1.1.11 huddy 80x24 dialog changes_screen (ChangesScreen)
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+  ╭─────────────────────────────────────────────────────────────────────────╮   
+  │ Changes and undo                                                        │   
+  │ Pick an action, Preview, type the APPROVE line, Approve. Back or Esc    │   
+  │ returns.                                                                │   
+  │ SSHush 0.6 file changes (newest last):                                  │   
+  │   (none yet)                                                            │   
+  │ Action         Undo a change                                         ▼  │   
+  │ Change id      chg_...                                                  │   
+  │                                                                         │   
+  │ Approval       type the APPROVE line from the preview                   │   
+  │                                                                         │   
+  │  Preview   Approve   Back                                               │   
+  ╰─────────────────────────────────────────────────────────────────────────╯   
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                

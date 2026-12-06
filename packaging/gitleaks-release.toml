@@ -1,0 +1,23 @@
+# Shipped as .gitleaks.toml at the top of the SSHush release zip (1.1.5, D4).
+# gitleaks reads it on its own when you scan the unzipped folder: gitleaks dir sshush-1.1.5
+# It keeps every default rule and allows only two test fixtures inside the bundled source archives of
+# huddy-theme 0.2.0 and ops-core 0.1.1 (frozen releases, so their files cannot change). Neither is a credential:
+#   huddy_theme tests/test_slate_pack.py  - the sha256 of tokens.json, pinned so the Slate pack cannot drift
+#   ops_core tests/test_core_cite.py      - the made-up query string key=abcdef123456, proving it is redacted
+
+title = "SSHush release zip"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "huddy-theme pack checksum fixture (a sha256, not a key)"
+condition = "AND"
+paths = ['''huddy_theme-0\.2\.0/tests/test_slate_pack\.py$''']
+regexes = ['''e05de6198aea4bdbd72dbc8d4ece3d53aa385ee034419[0-9a-f]*''']
+
+[[allowlists]]
+description = "ops-core redaction fixture (a made-up query value)"
+condition = "AND"
+paths = ['''ops_core-0\.1\.1/tests/test_core_cite\.py$''']
+regexes = ['''abcdef123456''']

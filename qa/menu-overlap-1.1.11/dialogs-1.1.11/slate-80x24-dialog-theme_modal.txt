@@ -1,0 +1,25 @@
+SSHush 1.1.11 slate 80x24 dialog theme_modal (ThemeModal)
+                                                                                
+  ╭─────────────────────────────────────────────────────────────────────────╮   
+  │ Themes                                                                  │   
+  │ Enter saves the highlighted theme · Esc or Close keeps yours            │   
+  │   HUDdy (default)                                                       │   
+  │ ✓ HUDdy Slate (current)                                                 │   
+  │ ─────────────────────────────────────────────────────────────────────   │   
+  │   Tokyo Night                                                           │   
+  │   Solarized Dark                                                        │   
+  │   Solarized Light                                                       │   
+  │   Gruvbox                                                               │   
+  │   Dracula                                                               │   
+  │   Monokai                                                               │   
+  │   Tomorrow Night                                                        │   
+  │   Material Dark                                                      ▆▆ │   
+  │   GitHub Dark                                                           │   
+  │   GitHub Light                                                          │   
+  │   Pride                                                                 │   
+  │   Lux Marble                                                            │   
+  │   Koi                                                                   │   
+  │  Close                                                                  │   
+  ╰─────────────────────────────────────────────────────────────────────────╯   
+                                                                                
+                                                                                

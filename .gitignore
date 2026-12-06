@@ -36,3 +36,9 @@ id_*
 # macOS
 .DS_Store
 ._*
+
+# Builder evidence (not part of the product)
+evidence/
+
+# pytest-textual-snapshot report (local)
+snapshot_report.html

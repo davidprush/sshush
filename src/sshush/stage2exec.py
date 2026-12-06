@@ -133,7 +133,7 @@ def itemize_sync(ctx: ExecContext, payload: dict[str, Any]) -> str:
         raise SSHushError("cancelled", "cancelled")
     if completed.returncode != 0:
         raise SSHushError("sync_preview_failed", "rsync --dry-run failed")
-    return completed.stdout.decode("utf-8", errors="replace")
+    return str(completed.stdout.decode("utf-8", errors="replace"))
 
 
 def dispatch(ctx: ExecContext, payload: dict[str, Any]) -> dict[str, str | None] | None:
@@ -159,13 +159,13 @@ def dispatch(ctx: ExecContext, payload: dict[str, Any]) -> dict[str, str | None]
     return None
 
 
-def _remote(ctx: ExecContext, payload: dict[str, Any]):
+def _remote(ctx: ExecContext, payload: dict[str, Any]) -> Any:
     device, endpoint, resolution, decision, discovery = _remote_target(ctx, payload)
     identity_file, encrypted = _prepared_identity(ctx, str(payload["identity_key_id"]))
     return device, endpoint, resolution, decision, discovery, identity_file, encrypted
 
 
-def _remote_target(ctx: ExecContext, payload: dict[str, Any]):
+def _remote_target(ctx: ExecContext, payload: dict[str, Any]) -> Any:
     """Every remote check except the identity: local source, pinned key, pinned address, policy."""
     policy, discovery, routes = _policy(ctx, [str(payload.get("address", ""))])
     _require_policy(payload, policy)
@@ -243,7 +243,7 @@ def _ssh_stdout(
         if "permission" in text.lower():
             raise SSHushError("permission", "the remote command was not permitted")
         raise SSHushError("remote_read_failed", "the remote read did not succeed")
-    return completed.stdout.decode("utf-8", errors="replace")
+    return str(completed.stdout.decode("utf-8", errors="replace"))
 
 
 def _require_remote_rsync(ctx: ExecContext, payload: dict[str, Any]) -> None:
@@ -410,7 +410,7 @@ def _sync(ctx: ExecContext, payload: dict[str, Any]) -> dict[str, str | None]:
     return _result("succeeded", None, "rsync finished. this is not a transaction and there is no rollback")
 
 
-def _run_tool(ctx: ExecContext, argv: list[str], encrypted: bool, identity_file: Path, config: Path):
+def _run_tool(ctx: ExecContext, argv: list[str], encrypted: bool, identity_file: Path, config: Path) -> Any:
     from sshush.ssh import PassphraseAskpass, retarget_identity_file
 
     env = clean_ssh_env(ctx.paths.root)
@@ -719,7 +719,7 @@ def itemize_file(ctx: ExecContext, payload: dict[str, Any]) -> str:
             release_client_config(cfg_dir)
     if completed.returncode != 0 or completed.timed_out:
         raise SSHushError("sync_preview_failed", "editorconfig dry-run failed")
-    return completed.stdout.decode("utf-8", errors="replace")
+    return str(completed.stdout.decode("utf-8", errors="replace"))
 
 
 def _sync_files(ctx: ExecContext, payload: dict[str, Any], local_file: Path, remote_file: str) -> dict[str, str | None]:

@@ -144,7 +144,7 @@ def _run_ssh(
     identity_file: Path | None,
     timeout: float,
     stdin: bytes | None = None,
-):
+) -> Any:
     askpass = None
     child_env = clean_ssh_env(ctx.paths.root)
     if encrypted:
@@ -275,7 +275,8 @@ def _dns(ctx: ExecContext, payload: dict[str, Any]) -> dict[str, str | None]:
 def _endpoint(device: dict[str, Any], endpoint_id: str) -> dict[str, Any]:
     for item in device["endpoints"]:
         if item["id"] == endpoint_id:
-            return item
+            found: dict[str, Any] = item
+            return found
     raise SSHushError("not_found", "endpoint not found")
 
 

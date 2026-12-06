@@ -1,0 +1,41 @@
+SSHush 1.1.11 huddy 120x40 menu View: box x=28 y=1 w=23 h=17
+ SSHush 1.1.11   File  Edit  View  Network  Mesh  Themes  Help                                                          
+╭─ Hosts ────────────────── ╭─────────────────────╮  cted: demo-cabin ─────────────────────────────────────────────────╮
+│ Devices   n  add ·  Enter │   Inventory       1 │  ory Topology Enrollment Keys Jobs Settings                        │
+│demo-cabin  UNTESTED       │   Topology        2 │  ━━━╺━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│
+│demo-dock  UNTESTED        │ ◆ 2D plan           │  -cabin                                                            │
+│demo-loft  UNTESTED        │ ◇ Text list         │  ev_6648896bf8614f5882e15074d9e55185                               │
+│demo-pier  UNTESTED        │─────────────────────│  in remote                                                         │
+│demo-studio  UNTESTED      │   Enrollment      3 │   demo                                                             │
+│demo-this  UNTESTED        │   Keys            4 │  s FICTIONAL DEMO. Not a measured host.                            │
+│ 6 hosts · press n to add  │   Jobs            5 │  oints                                                             │
+│                           │   Settings        6 │  8.51.100.22:22 address=unpinned hostkey=untrusted pin=-           │
+│                           │─────────────────────│   key: UNTRUSTED. Next: Enrollment (3) previews and pins it.       │
+│                           │ ■ Hosts pane      b │                                                                    │
+│                           │ ■ Activity panel  A │                                                                    │
+│                           │─────────────────────│                                                                    │
+│                           │   Next theme      t │                                                                    │
+│                           │   Themes…         T │                                                                    │
+│                           ╰─────────────────────╯                                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                           │ │                                                                        │
+│                                           │ │                                                                        │
+│                                           │ │                                                                        │
+│                                           │ │                                                                        │
+│                                           │ │                                                                        │
+│                                           │ │                                                                        │
+│                                           │ │                                                                        │
+│                                           │ │                                                                        │
+│                                           │ │                                                                        │
+│                                           │ │                                                                        │
+│                                           │ │                                                                        │
+│                                           │ │                                                                        │
+│                                           │ │                                                                        │
+│                                           │ │                                                                        │
+╰───────────────────────────────── 6 hosts ─╯ ╰──────────────────────────────────────────────────────────── inventory ─╯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ READY     demo (no network changes)  ·  Inventory  ·  host demo-cabin                                                  
+   log: 0 recent messages · nothing contacts the network until you approve it                                           
+ MODE  demo  HOSTS  6  KEYS  0  LINKS  0/0 verified  THEME  HUDdy  STATE  demo                                          
+ SELECTED  demo-cabin  TAB  Inventory  NET  no contact at startup  SERVICE  not needed  HELP  ? keys  F10 menu          

@@ -1,0 +1,25 @@
+SSHush 1.1.9 huddy 80x24 menu Themes: box x=48 y=1 w=24 h=20
+ SSHush 1.1.9   File  Edit  View  Network  Mesh  Themes  Help                   
+╭─ Hosts ───────────────────────────────────────╭──────────────────────╮───────╮
+│ Devices   n  add ·  Enter  select             │ ◆ HUDdy (default)    │       │
+│demo-cabin  UNTESTED                           │───────────────────── │       │
+│demo-dock  UNTESTED                            │ ◇ Tokyo Night        │       │
+│demo-loft  UNTESTED                            │ ◇ Solarized Dark     │     ▂▂│
+│demo-pier  UNTESTED                            │ ◇ Solarized Light    │       │
+╰───────────────────────────────────────────────│ ◇ Gruvbox            │hosts ─╯
+╭─ Selected: demo-cabin ────────────────────────│ ◇ Dracula            │───────╮
+│Inventory Topology Enrollment Keys Jobs Setting│ ◇ Monokai            │       │
+│━━━━━━━━━╺━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│ ◇ Tomorrow Night     │━━━━━━━│
+│  demo-cabin                                   │ ◇ Material Dark      │       │
+│  id dev_e4556cac37f6414189d1e6c6d2148b3f      │ ◇ GitHub Dark        │       │
+│  origin remote                                │ ◇ GitHub Light       │       │
+│  user demo                                    │ ◇ Pride             ▇│       │
+│  notes FICTIONAL DEMO. Not a measured host.   │ ◇ Lux Marble         │       │
+│  Endpoints                                    │ ◇ Koi                │       │
+│    198.51.100.22:22 address=unpinned hostkey=u│ ◇ Starship           │       │
+│  Host key: UNTRUSTED. Next: Enrollment (3) pre│ ◇ Powerlevel10k      │       │
+│                                               │        ▼ more        │       │
+│                                               ╰──────────────────────╯       │
+╰────────────────────────────────────────────────────────────────── inventory ─╯
+ MODE  demo  HOSTS  6  KEYS  0  LINKS  0/0 verified  THEME  HUDdy  STATE  demo  
+ SELECTED  demo-cabin  TAB  Inventory  SERVICE  off  HELP  ? keys  F10 menu     

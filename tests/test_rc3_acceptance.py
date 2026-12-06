@@ -9,17 +9,33 @@ import os
 import stat
 
 import pytest
+from textual.color import Color
 from textual.widgets import Button, Input, Select
 
 from sshush.settings import Settings
-from sshush.themes import BY_ID, DEFAULT, PALETTES
+from sshush.themes import BY_ID, DEFAULT, PALETTES, contrast, label_tokens
 from sshush.ui.app import SSHushApp
 
+LIFTED_MUTED = {"catppuccin-latte", "solarized-light", "dracula", "monokai", "kanagawa"}  # 1.1.4 (V1)
 SIZES = [(120, 40), (100, 30), (80, 24), (70, 24)]
 SIDEBAR = [None, False, True]  # unset (automatic), explicitly shown, explicitly hidden
 PANES = ("tab-inventory", "tab-topology", "tab-enroll", "tab-keys", "tab-jobs", "tab-settings")
 KEYS = {"tab-inventory": "1", "tab-topology": "2", "tab-enroll": "3", "tab-keys": "4", "tab-jobs": "5", "tab-settings": "6"}
 PAD = 4  # label plus at most two cells on each side
+
+
+def _assert_opaque_backdrop(app, where: str) -> None:
+    """1.1.6 design (1.1.10 test): a dialog sits on a fully opaque theme-$background backdrop, nothing of the workspace
+    shows anywhere around the dialog box, and the workspace screen is still mounted beneath it."""
+    bg = app.screen.styles.background
+    assert bg.a == 1, (where, bg)
+    assert bg.hex.lower() == Color.parse(app.current_theme.background).hex.lower(), (where, bg)
+    box = app.screen.query_one(".dialog").region
+    for y, strip in enumerate(app.screen._compositor.render_strips()):
+        row = "".join(seg.text for seg in strip)
+        outside = "".join(ch for x, ch in enumerate(row) if not (box.x <= x < box.right and box.y <= y < box.bottom))
+        assert not outside.strip(), (where, y, row)
+    assert len(app.screen_stack) >= 2 and app.screen_stack[-2].query_one("#main-tabs") is not None, where
 
 
 def _label_len(button: Button) -> int:
@@ -32,7 +48,9 @@ def _check_layout(app, where: str) -> None:
     if screen.__class__.__name__ == "Screen":
         pane = app.query_one("#main-tabs").region
         sidebar = app.query_one("#sidebar")
-        if sidebar.display:
+        if sidebar.display and app.query_one("#body").has_class("stacked"):  # 1.1.4 (V3): Hosts above the details
+            assert pane.y >= sidebar.region.bottom, (where, pane, sidebar.region)
+        elif sidebar.display:
             assert pane.x >= sidebar.region.right, (where, pane, sidebar.region)
     else:
         pane = screen.query_one(".dialog").region
@@ -96,7 +114,8 @@ async def test_layout_matrix_panes_dialogs_and_states(tmp_path, size, side):
         await _settle(pilot)
         sidebar = app.query_one("#sidebar")
         if side is None:
-            assert sidebar.display is (size[0] >= 88)
+            assert sidebar.display is True  # 1.1.4 (V3): stacked below 88 columns, beside the details from 88 up
+            assert app.query_one("#body").has_class("stacked") is (size[0] < 88)
         else:
             assert sidebar.display is (not side)
         for tab_id in PANES:
@@ -123,8 +142,8 @@ async def test_layout_matrix_panes_dialogs_and_states(tmp_path, size, side):
             await _settle(pilot)
             assert app.screen.__class__.__name__ == name, (key, app.screen)
             _check_layout(app, f"{size} {side} {name}")
-            # An overlay: transparent screen, smaller panel, workspace still beneath it.
-            assert 0 < app.screen.styles.background.a < 1, name  # 1.0.1: see-through, dimmed
+            # 1.1.6 design: an opaque backdrop, a smaller panel, the workspace still mounted beneath it.
+            _assert_opaque_backdrop(app, f"{size} {side} {name}")
             dialog = app.screen.query_one(".dialog").region
             assert dialog.height < app.size.height - 1 or dialog.width < app.size.width, name
             await pilot.press("escape")
@@ -242,7 +261,9 @@ async def test_all_22_themes_from_the_top_dropdown_persist_and_restore(tmp_path)
             theme = app.current_theme
             assert theme.primary.lower() == palette.primary.lower()
             assert theme.background.lower() == palette.background.lower()
-            assert theme.variables["text-muted"] == palette.muted
+            # 1.1.4 (V1) muted text lifted where it was below 3:1; 1.1.5 (V2): every theme's muted text reads 4.5:1
+            assert theme.variables["text-muted"] == label_tokens(palette)["text-muted"]
+            assert contrast(label_tokens(palette)["text-muted"], palette.background) >= 4.5
     again = SSHushApp(state, demo=False)
     async with again.run_test(size=(80, 24)) as pilot:
         await _settle(pilot)
@@ -310,7 +331,8 @@ async def test_preferences_tabs_sidebar_secrets_corrupt_and_legacy(tmp_path):
             await _settle(pilot)
             assert legacy.query_one("#main-tabs").active == "tab-inventory"
             assert legacy.query_one("#mesh-view").mode == "2d"
-            assert legacy.query_one("#sidebar").display is False
+            assert legacy.query_one("#sidebar").display is True  # 1.1.4 (V3): stacked on Inventory
+            assert legacy.query_one("#body").has_class("stacked")
     path.write_text("{}")
     demo = SSHushApp(tmp_path / "demo-state", demo=True)
     async with demo.run_test(size=(80, 24)) as pilot:

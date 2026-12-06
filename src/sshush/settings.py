@@ -32,6 +32,11 @@ ALLOWLIST = (
     "active_tab",
     "theme_migrated_101",
 )
+# 1.1.0: keys kept only when present and valid (not part of ALLOWLIST or the defaults).
+OPTIONAL = ("ops_host",)
+# 1.1.0: optional Ops Centre host id for `sshush health --json` (only when the fleet's `this` is not one). Stored only
+# when it is a valid id; it is not part of the defaults, so earlier settings files load exactly as before.
+OPS_HOSTS = ("airhub", "alphapro", "airclient", "botmachine", "mediaserver")
 
 
 def defaults() -> dict[str, Any]:
@@ -75,6 +80,9 @@ def validate(raw: Any) -> dict[str, Any]:
     out["active_tab"] = tab if tab in TABS else "tab-inventory"
     # 1.0.1: a settings file written before 1.0.1 has no flag, so it is migrated once (``Settings.migrate_theme``).
     out["theme_migrated_101"] = raw.get("theme_migrated_101") is True
+    host = raw.get("ops_host")
+    if isinstance(host, str) and host.strip().lower() in OPS_HOSTS:
+        out["ops_host"] = host.strip().lower()
     return out
 
 
@@ -117,7 +125,7 @@ class Settings:
         current = self.load() if self.path.exists() else defaults()
         merged = dict(current)
         for key, value in updates.items():
-            if key in ALLOWLIST:
+            if key in ALLOWLIST or key in OPTIONAL:
                 merged[key] = value
         clean = validate(merged)
         stored = {key: value for key, value in clean.items() if value is not None or key != "sidebar_hidden"}

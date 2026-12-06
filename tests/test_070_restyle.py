@@ -12,17 +12,38 @@ Synthetic demo state only; nothing here touches the network or ~/.ssh.
 from __future__ import annotations
 
 import itertools
-import shutil
 import uuid
 from pathlib import Path
 
 import pytest
-from textual.widgets import Button, OptionList
+from textual.widgets import Button, Input, OptionList
 
+from sshush import backend as backend_module
 from sshush.discover import Discovery, Prefix
 from sshush.ui import app as app_module
 from sshush.ui.app import SSHushApp
 from sshush.ui.menubar import MenuBar, MenuScreen
+
+# Pinned host-interface list matching the existing discover_dialog snapshot.
+# discover_host() returns interfaces in OS/ifconfig order, which changed after
+# a reboot (en5 moved earlier). Do not refresh the golden; stub the list.
+_SNAPSHOT_DISCOVERY = Discovery(
+    source="darwin-ifconfig",
+    prefixes=(
+        Prefix("lo0", "127.0.0.0/8", False, "127.0.0.1"),
+        Prefix("lo0", "::1/128", False, "::1"),
+        Prefix("lo0", "fe80::/64", True, "fe80::1"),
+        Prefix("utun0", "fe80::/64", True, "fe80::2"),
+        Prefix("llw0", "fe80::/64", True, "fe80::3"),
+        Prefix("utun1", "fe80::/64", True, "fe80::4"),
+        Prefix("utun2", "fe80::/64", True, "fe80::5"),
+        Prefix("utun3", "fe80::/64", True, "fe80::6"),
+        Prefix("utun4", "fe80::/64", True, "fe80::7"),
+        Prefix("en5", "fe80::/64", True, "fe80::8"),
+        Prefix("en5", "fd15:1fdf:5327:4d46::/64", False, "fd15:1fdf:5327:4d46::1"),
+        Prefix("en5", "192.168.86.0/24", False, "192.168.86.1"),
+    ),
+)
 
 TABS = ("tab-inventory", "tab-topology", "tab-enroll", "tab-keys", "tab-jobs", "tab-settings")
 DIALOG_ACTIONS = (
@@ -54,24 +75,12 @@ V060_BUTTONS = {
 }
 V060_MENUS_ALT = {"f": "File", "e": "Edit", "v": "View", "k": "Network", "m": "Mesh", "h": "Help"}
 
-SNAP_STATE = Path("/tmp/sshush-070-snapshots/state")
-
-# Documented RFC 5737 prefixes only — never the host's real interfaces.
-SNAP_DISCOVERY = Discovery(
-    "ifconfig (simulated)",
-    (
-        Prefix("lo0", "127.0.0.0/8", False, "127.0.0.1"),
-        Prefix("lo0", "::1/128", False, "::1"),
-        Prefix("lo0", "fe80::/64", True, "fe80::1"),
-        Prefix("en0", "fe80::/64", True, "fe80::2"),
-        Prefix("en0", "192.0.2.0/24", False, "192.0.2.10"),
-    ),
-)
-
-
 @pytest.fixture
-def stable(monkeypatch):
-    """Deterministic ids, clock and state path, so snapshots do not change from run to run."""
+def stable(monkeypatch, tmp_path):
+    """Deterministic ids and clock, so snapshots do not change from run to run.
+
+    1.1.10: the state lives in this test's own tmp_path (it was one fixed /tmp folder, which parallel snapshot runs
+    shared and deleted under each other). A demo state shows as "demo", so the path never reaches a snapshot."""
     counter = itertools.count(1)
     monkeypatch.setattr(uuid, "uuid4", lambda: uuid.UUID(int=next(counter)))
 
@@ -81,10 +90,21 @@ def stable(monkeypatch):
             return "00:00:00"
 
     monkeypatch.setattr(app_module, "time", _Clock)
-    shutil.rmtree(SNAP_STATE.parent, ignore_errors=True)
-    SNAP_STATE.parent.mkdir(parents=True)
-    yield SNAP_STATE
-    shutil.rmtree(SNAP_STATE.parent, ignore_errors=True)
+    monkeypatch.setattr(backend_module, "discover_host", lambda: _SNAPSHOT_DISCOVERY)
+    state = tmp_path / "snapshots" / "state"
+    state.parent.mkdir(parents=True)
+    # The Mesh and Config dialogs print paths under the state folder. The pictures were taken with the state at one
+    # fixed folder, so show that text whatever this test's own folder is (display only; nothing is written there).
+    from sshush.mesh import appconfig, meshplan
+
+    shown = "/tmp/sshush-070-snapshots/state"
+
+    def _as_shown(fn):
+        return lambda *a, **k: Path(str(fn(*a, **k)).replace(str(state), shown))
+
+    monkeypatch.setattr(meshplan, "fragment_path", _as_shown(meshplan.fragment_path))
+    monkeypatch.setattr(appconfig, "export_dir", _as_shown(appconfig.export_dir))
+    yield state
 
 
 async def _settle(pilot, n: int = 3) -> None:
@@ -94,7 +114,14 @@ async def _settle(pilot, n: int = 3) -> None:
 
 # ---- snapshots ----------------------------------------------------------------------------------
 @pytest.mark.parametrize("tab", TABS)
-def test_snapshot_main_tabs(snap_compare, stable, tab):
+def test_snapshot_main_tabs(snap_compare, stable, tab, monkeypatch):
+    # 1.1.5: the Jobs tab line is rewritten when the background service poll lands, which depends on machine load; the
+    # picture is taken before any poll (the 1.1.4 snapshot), so it is the same on a fast and a slow machine
+    async def _no_poll(self):
+        return None
+
+    monkeypatch.setattr(SSHushApp, "_poll_service", _no_poll)
+
     async def before(pilot):
         await _settle(pilot)
         pilot.app.action_show_tab(tab)
@@ -122,14 +149,15 @@ def test_snapshot_menus(snap_compare, stable, index):
 
 # TasksScreen shows live LaunchAgent state of the machine, so its picture is not stable across runs.
 @pytest.mark.parametrize("action", [a for a in DIALOG_ACTIONS if a != "tasks_screen"])
-def test_snapshot_dialogs(snap_compare, stable, action, monkeypatch):
-    if action == "discover_dialog":
-        monkeypatch.setattr("sshush.backend.discover_host", lambda: SNAP_DISCOVERY)
-
+def test_snapshot_dialogs(snap_compare, stable, action):
     async def before(pilot):
         await _settle(pilot)
         getattr(pilot.app, f"action_{action}")()
         await _settle(pilot, 4)
+        # 1.1.5: pin every text cursor on (no blink phase), so a slow machine cannot catch it in the off half of the blink
+        for field in pilot.app.screen.query(Input):
+            field.cursor_blink = False
+        await _settle(pilot, 2)
 
     assert snap_compare(SSHushApp(stable, demo=True), terminal_size=(120, 40), run_before=before)
 
@@ -216,7 +244,7 @@ async def test_every_bordered_row_fits_its_border(tmp_path, size):
 
 @pytest.mark.asyncio
 async def test_overlays_are_see_through(tmp_path):
-    """Menus and dialogs never paint a full-screen solid cover: the main screen stays visible around the box."""
+    """Menus stay transparent around the box; 1.1.6 dialogs use a fully opaque $background."""
     app = SSHushApp(tmp_path / "state", demo=True)
     async with app.run_test(size=(120, 40)) as pilot:
         await _settle(pilot)
@@ -224,12 +252,15 @@ async def test_overlays_are_see_through(tmp_path):
         for opener in [lambda: app.action_open_menu(0), *[(lambda a=a: getattr(app, f"action_{a}")()) for a in DIALOG_ACTIONS]]:
             opener()
             await _settle(pilot, 4)
-            # 1.0.1: menus are fully transparent; dialogs are see-through and dimmed (never a solid cover)
             alpha = app.screen.styles.background.a
-            assert (alpha == 0) if app.screen.__class__.__name__ == "MenuScreen" else (0 < alpha < 1), app.screen
-            now = _screen_text(app)
-            # the status bar rows (bottom two) and the menu bar row are untouched by any overlay
-            assert now[-1] == base[-1] and now[-2] == base[-2]
+            if app.screen.__class__.__name__ == "MenuScreen":
+                assert alpha == 0, app.screen
+                now = _screen_text(app)
+                # the status bar rows (bottom two) stay visible under a transparent menu
+                assert now[-1] == base[-1] and now[-2] == base[-2]
+            else:
+                # 1.1.6: SSHushModal beats Textual's ModalScreen 60% default
+                assert alpha == 1, (app.screen, alpha)
             await pilot.press("escape")
             await _settle(pilot)
 

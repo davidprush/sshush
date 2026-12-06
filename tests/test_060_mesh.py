@@ -119,11 +119,11 @@ def test_changeset_refuses_protected_home_paths(tmp_path, rel):
         changeset.ChangePlan("t", "t", [changeset.FileChange(home / rel, b"x")])
 
 
-def test_changeset_refuses_second_brain_and_private_keys(tmp_path):
+def test_changeset_refuses_second_brain_and_private_keys(tmp_path, brain_prefixes, throwaway_key):
     with pytest.raises(ValidationError):
-        changeset.ChangePlan("t", "t", [changeset.FileChange(Path("/Volumes/Work/SecondBrain/a.md"), b"x")])
+        changeset.ChangePlan("t", "t", [changeset.FileChange(brain_prefixes[0] / "a.md", b"x")])
     with pytest.raises(ValidationError):
-        changeset.FileChange(Path(os.environ["HOME"]) / "k", b"-----BEGIN OPENSSH PRIVATE KEY-----\n")
+        changeset.FileChange(Path(os.environ["HOME"]) / "k", throwaway_key)
 
 
 def test_wrong_confirmation_changes_nothing(tmp_path):
@@ -360,10 +360,35 @@ def test_parity_with_mac_ssh_mesh_1_0_3(tmp_path):
 
 
 # ---------------------------------------------------------------- phase 4 -----
-@pytest.mark.parametrize("path", ["/Volumes/Work/SecondBrain", "/Volumes/Work/SecondBrain/notes", "/Volumes/Work",
-                                  "/Volumes/Work/Files/x", "/Users/you/sb-sync", "/Users/you/.ssh"])
-def test_sync_assignment_refuses_second_brain_and_secrets(tmp_path, path):
+@pytest.fixture
+def brain_prefixes(tmp_path, monkeypatch):
+    """1.1.10 (f): the Second Brain prefixes pointed at neutral folders under tmp_path (no real volume in tests)."""
+    from sshush.mesh import common
+
+    base = tmp_path / "vol"
+    prefixes = (base / "Brain", base / "Files")
+    monkeypatch.setattr(common, "SECOND_BRAIN_PREFIXES", tuple(str(p) for p in prefixes))
+    monkeypatch.setattr(syncjobs, "SECOND_BRAIN_PREFIXES", tuple(str(p) for p in prefixes))
+    return prefixes
+
+
+@pytest.fixture
+def throwaway_key(tmp_path) -> bytes:
+    """1.1.10 (f): a real OpenSSH private key made by ssh-keygen now, so nothing key-shaped is committed."""
+    key = tmp_path / "throwaway"
+    subprocess.run(["/usr/bin/ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "throwaway", "-f", str(key)], check=True)
+    return key.read_bytes()
+
+
+def test_changeset_refuses_a_second_brain_marker_path(tmp_path):
+    with pytest.raises(ValidationError):
+        changeset.ChangePlan("t", "t", [changeset.FileChange(tmp_path / "SecondBrain" / "a.md", b"x")])
+
+
+@pytest.mark.parametrize("rel", ["vol/Brain", "vol/Brain/notes", "vol", "vol/Files/x", "home/sb-sync", "home/.ssh"])
+def test_sync_assignment_refuses_second_brain_and_secrets(tmp_path, brain_prefixes, rel):
     backend = _seeded(tmp_path, "host-a")
+    path = str(tmp_path / rel)
     item = {"id": "docs", "source": "host-a", "members": ["host-b"], "local_path": path, "remote_path": "/tmp/x"}
     with pytest.raises(ValidationError):
         syncjobs.assign_plan(backend, item)

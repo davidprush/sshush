@@ -1,0 +1,25 @@
+SSHush 1.1.10 slate 80x24 menu Network: box x=34 y=1 w=29 h=5
+ SSHush 1.1.10   File  Edit  View  Network  Mesh  Themes  Help                  
+                                  ╭───────────────────────────╮                 
+                                  │   Discover interfaces     │                 
+                                  │   Discover and policy…  p │                 
+                                  │   Directed check          │                 
+                                  ╰───────────────────────────╯                 
+                                                                                
+╰──────────────────────────────────────────────────────────────────── 6 hosts ─╯
+╭─ Selected: demo-cabin ───────────────────────────────────────────────────────╮
+│Inventory Topology Enrollment Keys Jobs Settings                              │
+│━━━━━━━━━╺━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│
+│  demo-cabin                                                                  │
+│  id dev_63e6ca9c9bac499682309a6d2b228c2b                                     │
+│  origin remote                                                               │
+│  user demo                                                                   │
+│  notes FICTIONAL DEMO. Not a measured host.                                  │
+│  Endpoints                                                                   │
+│    198.51.100.22:22 address=unpinned hostkey=untrusted pin=-                 │
+│  Host key: UNTRUSTED. Next: Enrollment (3) previews and pins it.             │
+│                                                                              │
+│                                                                              │
+╰────────────────────────────────────────────────────────────────── inventory ─╯
+ MODE  demo  HOSTS  6  KEYS  0  LINKS  0/0  THEME  HUDdy Slate  STATE  demo     
+ SELECTED  demo-cabin  TAB  Inventory  SERVICE  off  HELP  ? keys  F10 menu     

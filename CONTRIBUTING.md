@@ -32,7 +32,7 @@ All three must pass. CI runs the same commands on Python 3.11, 3.12 and 3.13.
 
 ## Tests and examples use placeholders
 
-Use `host-a`, `host-b`, `host-c`, `mac-a.local`, `/Users/you`, and the documentation ranges `192.0.2.0/24`, `198.51.100.0/24` (and `169.254.77.x` for Thunderbolt link-local). Never commit real host names, addresses, user names, keys or tokens. Tests get a placeholder fleet from `tests/conftest.py`.
+Use `host-a`, `host-b`, `host-c`, `mac-a`, `/Users/you`, and the documentation ranges `192.0.2.0/24`, `198.51.100.0/24` (and `169.254.77.x` for Thunderbolt link-local). Never commit real host names, addresses, user names, keys or tokens. Tests get a placeholder fleet from `tests/conftest.py`.
 
 ## Commits
 

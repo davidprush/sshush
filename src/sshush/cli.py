@@ -13,7 +13,7 @@ from sshush import __version__
 from sshush.backend import Backend
 from sshush.errors import SSHushError, ValidationError
 from sshush.function_map import FUNCTION_MAP
-from sshush.themes import PALETTES, resolve
+from sshush.themes import DEFAULT, OPT_IN, PALETTES, resolve
 
 
 def render_text(text: str, *, plain: bool) -> None:
@@ -26,6 +26,43 @@ def render_text(text: str, *, plain: bool) -> None:
         Console().print(text)
     except Exception:
         print(text)
+
+
+def theme_list_rows(active: str, *, show_all: bool) -> list[tuple[str, Any, str]]:
+    """(mark, palette, note) for ``sshush themes list``: the default first, the rest in their usual order."""
+    first = [p for p in PALETTES if p.id == DEFAULT] + [p for p in PALETTES if p.id != DEFAULT]
+    rows = [("*" if p.id == active else " ", p, "default" if p.id == DEFAULT else "") for p in first]
+    rows += [("*" if p.id == active else " ", p, "opt-in") for p in OPT_IN if show_all or p.id == active]
+    return rows
+
+
+def print_theme_list(active: str, *, show_all: bool, colour: bool) -> None:
+    rows = theme_list_rows(active, show_all=show_all)
+    id_w = max(len(p.id) for _, p, _ in rows)
+    name_w = max(len(p.name) for _, p, _ in rows)
+    default_name = next(p.name for _, p, _ in rows if p.id == DEFAULT)
+    heading = f"SSHush themes  (default: {default_name}; * = in use)"
+    if not colour:
+        print(heading)
+        for mark, p, note in rows:
+            tag = f"  ({note})" if note else ""
+            print(f"{mark} {p.id:<{id_w}}  {p.name:<{name_w}}{tag}".rstrip())
+        return
+    from rich.console import Console
+    from rich.text import Text
+
+    console = Console(highlight=False)
+    console.print(Text(heading, style="bold"))
+    for mark, p, note in rows:
+        line = Text(f"{mark} {p.id:<{id_w}}  {p.name:<{name_w}}  ")
+        for colour_hex in (p.background, p.surface, p.panel):
+            line.append("  ", style=f"on {colour_hex}")
+        line.append(" ")
+        for colour_hex in (p.foreground, p.muted, p.primary, p.accent):
+            line.append("\u2588\u2588", style=colour_hex)
+        if note:
+            line.append(f"  ({note})", style="bold" if note == "default" else "")
+        console.print(line)
 
 
 def _backend(args: argparse.Namespace) -> Backend:
@@ -47,7 +84,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="store_true")
     sub = parser.add_subparsers(dest="command")
 
-    sub.add_parser("tui", help="open the terminal interface")
+    tui = sub.add_parser("tui", help="open the terminal interface")
+    tui.add_argument("--demo", action="store_true",
+                     help="fictional demo hosts in a separate demo state (~/.local/share/sshush-demo); nothing contacts the network")
     sub.add_parser("version", help="print the version")
     sub.add_parser("capabilities", help="show detected local capabilities")
     sub.add_parser("summary", help="summarize job statuses without calling a partial run complete")
@@ -97,13 +136,25 @@ def build_parser() -> argparse.ArgumentParser:
     cancel = jobs_sub.add_parser("cancel")
     cancel.add_argument("--id", required=True)
 
+    health = sub.add_parser("health", help="1.1.0: local health for Ops Centre (ops-health/1 with --json)")
+    health.add_argument("--json", action="store_true", help="one ops-health/1 JSON object on stdout")
+
     keys = sub.add_parser("keys", help="purpose-specific keys")
-    keys_sub = keys.add_subparsers(dest="keys_command", required=True)
+    keys.add_argument("--json", action="store_true", help="1.1.0: key metadata only (sshush-keys/1), never key material")
+    keys_sub = keys.add_subparsers(dest="keys_command")
     keys_sub.add_parser("list")
     generate = keys_sub.add_parser("generate")
     generate.add_argument("--purpose", required=True)
     generate.add_argument("--comment", required=True)
     generate.add_argument("--no-passphrase", action="store_true")
+    retire = keys_sub.add_parser("retire", help="1.1.1: mark a key retired (the file is kept, never deleted)")
+    retire.add_argument("fingerprint")
+    retire.add_argument("--confirm", default=None, help='the exact phrase: APPROVE RETIRE <fingerprint>')
+    retire.add_argument("--json", action="store_true", help="sshush-keys-retire/1 JSON (no key text)")
+    copy_pub = keys_sub.add_parser("copy-public", help="1.1.1: copy the public key (one line) to the clipboard")
+    copy_pub.add_argument("fingerprint")
+    copy_pub.add_argument("--confirm", default=None, help='the exact phrase: APPROVE COPY PUBLIC <fingerprint>')
+    copy_pub.add_argument("--json", action="store_true", help="sshush-keys-copy/1 JSON (no key text)")
 
     check = sub.add_parser("check", help="preview or run one directed connectivity check")
     check_sub = check.add_subparsers(dest="check_command", required=True)
@@ -121,7 +172,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     themes = sub.add_parser("themes", help="list or save a theme")
     themes_sub = themes.add_subparsers(dest="themes_command", required=True)
-    themes_sub.add_parser("list")
+    themes_list = themes_sub.add_parser("list")
+    themes_list.add_argument("--all", action="store_true", help="also list opt-in themes (HUDdy Slate)")
     choose = themes_sub.add_parser("set")
     choose.add_argument("theme_id")
     from sshush.mesh.cli06 import add_parsers
@@ -185,10 +237,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "version":
         print(__version__)
         return 0
+    if args.command == "health":
+        from sshush.opscentre.health import main as health_main
+        from sshush.paths import default_root
+
+        return health_main(Path(args.state).expanduser() if args.state else default_root(False), as_json=args.json)
+    if args.command == "keys" and getattr(args, "keys_command", None) is None and not args.json:
+        parser.error("keys: choose list, generate, retire or copy-public, or use --json for key metadata")
     if args.command == "tui":
         from sshush.ui.app import run_tui
 
-        run_tui(Path(args.state).expanduser() if args.state else None, demo=False)
+        run_tui(Path(args.state).expanduser() if args.state else None, demo=bool(getattr(args, "demo", False)))
         return 0
     try:
         backend = _backend(args)
@@ -253,6 +312,18 @@ def main(argv: list[str] | None = None) -> int:
             render_text(json.dumps(backend.jobs.list_jobs(), indent=2), plain=plain)
         elif args.command == "jobs" and args.jobs_command == "cancel":
             render_text(json.dumps(backend.cancel(args.id), indent=2), plain=plain)
+        elif args.command == "keys" and args.keys_command is None and args.json:
+            from sshush.opscentre.keysmeta import main as keys_main
+
+            return keys_main(backend)
+        elif args.command == "keys" and args.keys_command == "retire":
+            from sshush.keyverbs import retire_main
+
+            return retire_main(backend, args.fingerprint, confirm=args.confirm, as_json=args.json)
+        elif args.command == "keys" and args.keys_command == "copy-public":
+            from sshush.keyverbs import copy_main
+
+            return copy_main(backend, args.fingerprint, confirm=args.confirm, as_json=args.json)
         elif args.command == "keys" and args.keys_command == "list":
             public = [
                 {k: v for k, v in row.items() if k != "private_path"}
@@ -302,10 +373,11 @@ def main(argv: list[str] | None = None) -> int:
             if job["status"] != "succeeded":
                 return 1
         elif args.command == "themes" and args.themes_command == "list":
-            active = backend.theme_id()
-            for palette in PALETTES:
-                mark = "*" if palette.id == active else " "
-                render_text(f"{mark} {palette.id}  {palette.name}", plain=plain)
+            # 1.1.4 (V5): a heading, HUDdy (the default) first and marked, then the other themes; an opt-in theme only
+            # with --all or while it is in use. On a colour terminal each row ends with swatches of the theme's
+            # background, surface, panel, text, muted, primary and accent; piped or --plain output is plain text.
+            print_theme_list(backend.theme_id(), show_all=bool(args.all),
+                             colour=not plain and sys.stdout.isatty() and not os.environ.get("NO_COLOR"))
         elif args.command == "themes" and args.themes_command == "set":
             if resolve(args.theme_id) is None:  # 1.0.1: aliases such as gods-eye-hud are accepted
                 raise SSHushError("validation", "unknown theme")

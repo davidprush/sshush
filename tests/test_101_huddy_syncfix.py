@@ -240,7 +240,14 @@ def test_template_themes_meet_wcag_aa(theme_id):
         (tokens[f"btn-{r}-text"], b) for r in ("primary", "neutral", "dismiss", "danger") for b in (p.background, p.surface)
     ]
     pairs["disabled button labels on bg/surface"] = [(tokens["btn-disabled-text"], b) for b in (p.background, p.surface)]
-    failures = [(name, f, b, round(contrast(f, b), 2)) for name, items in pairs.items() for f, b in items if contrast(f, b) < 4.5]
+    # 1.1.5: a disabled button's label is exempt from the 4.5:1 text rule (WCAG 1.4.3) and is held at 3.2:1 or more
+    # (tests/test_116_polish.py checks it as drawn); every other pair stays at 4.5:1
+    failures = [
+        (name, f, b, round(contrast(f, b), 2))
+        for name, items in pairs.items()
+        for f, b in items
+        if contrast(f, b) < (3.2 if name.startswith("disabled") else 4.5)
+    ]
     assert not failures, failures
 
 
@@ -338,7 +345,10 @@ async def test_menus_dialogs_and_checkboxes_use_template_glyphs(tmp_path):
         await _settle(pilot)
         options = app.screen.query_one("#theme-options")
         prompts = [str(options.get_option_at_index(i).prompt) for i in range(options.option_count)]
-        assert prompts[[p.split()[1] for p in prompts].index("HUDdy")].startswith("◆")
+        # 1.1.5 (D1, D2): HUDdy first and marked (default); the theme in use carries the tick; a blank row separates the groups
+        named = [p for p in prompts if p.strip()]
+        assert named[0].split()[0] == "✓" and "HUDdy (default) (current)" in named[0]
+        assert sum("(current)" in p for p in named) == 1
         await pilot.press("escape")
         await _settle(pilot)
         boxes = list(app.query(HudCheckbox))

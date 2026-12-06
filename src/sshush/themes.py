@@ -54,9 +54,30 @@ def contrast(a: str, b: str) -> float:
     return (la + 0.05) / (lb + 0.05)
 
 
+# 1.1.4 (V2, house no-pure-white rule): the lightest colour SSHush ever computes (GitHub's canvas-subtle).
+NEAR_WHITE = "#f6f8fa"
+# 1.1.4 (V1): every label (pane titles, status-bar labels) reads at least 4.5:1.
+# 1.1.5 (V2): all text reads at least 4.5:1 in every theme (muted text, placeholders, the active tab, the focused pane
+# title, status values, menu titles). A disabled button keeps a dimmer label on purpose, at least 3:1 (V1).
+LABEL_MIN = 4.5
+MUTED_MIN = 4.5
+DISABLED_MIN = 3.2
+
+
+def readable_on(colour: str, grounds: tuple[str, ...], minimum: float = 4.5) -> str:
+    """``colour`` lifted (``readable``) until it reads ``minimum`` on every one of ``grounds``."""
+    c = colour
+    for _ in range(6):
+        low = [g for g in grounds if contrast(c, g) < minimum]
+        if not low:
+            return c
+        c = readable(c, min(low, key=lambda g: contrast(c, g)), minimum + 0.05)
+    return c
+
+
 def readable(colour: str, on: str, minimum: float = 3.0) -> str:
     """``colour`` moved towards black or white (away from ``on``) until it has ``minimum`` contrast on ``on``."""
-    target = "#000000" if _lum(on) > 0.18 else "#ffffff"
+    target = "#000000" if _lum(on) > 0.18 else NEAR_WHITE
     for i in range(21):
         c = mix(colour, target, i / 20)
         if contrast(c, on) >= minimum:
@@ -93,9 +114,61 @@ def _compute_button_tokens(p: Any) -> dict[str, str]:
         out[f"btn-{role}-text-hover"] = readable(mix(text, fg, 0.4), sf, 4.5)
         out[f"btn-{role}-focus"] = p.primary
     # 1.0.1: disabled labels keep 4.5:1 on the surface too (template 1.0 V11); the dim border marks them disabled.
-    out["btn-disabled-text"] = readable(mix(p.muted, bg, 0.35), sf, 4.5)
+    # 1.1.5 (V1): a disabled label is deliberately dimmer than every enabled one, but still 3:1 or better.
+    out["btn-disabled-text"] = readable_on(mix(p.muted, bg, 0.45), (sf, bg), DISABLED_MIN)
     out["btn-disabled-border"] = mix(p.muted, bg, 0.65)
     return out
+
+
+def label_tokens(p: Any) -> dict[str, str]:
+    """1.1.4 (V1) label colours, cached like the button tokens.
+
+    * ``label-dim``: the title and subtitle of an unfocused pane (Hosts, Selected, '6 hosts'). Textual draws them in
+      the 40% border colour (HUDdy #2a6275 on #080e19, 2.85:1); now the muted hue lifted to 4.5:1 on the background.
+    * ``hud-label``: the text of a status-bar label (MODE, HOSTS, ... HELP) and the brand on the primary fill: the
+      background colour when it reads 4.5:1 (HUDdy, Slate, most dark themes), else lifted to 4.5:1.
+    * ``text-muted``: unchanged unless it is under 3:1 on the background or the surface (then lifted to 3:1).
+    """
+    return dict(_label_tokens(p))
+
+
+@cache
+def _label_tokens(p: Any) -> tuple[tuple[str, str], ...]:
+    dim = readable(p.muted, p.background, LABEL_MIN)
+    hud = p.background if contrast(p.background, p.primary) >= LABEL_MIN else readable(p.background, p.primary, LABEL_MIN)
+    grounds = (p.background, p.surface, _boost(p))
+    muted = readable_on(p.muted, grounds, MUTED_MIN)
+    # 1.1.5 (V1): placeholders, Select prompts and their arrow read 4.5:1 on an input (surface, focused or not)
+    placeholder = readable_on(mix(p.muted, p.surface, 0.15), (p.surface, _focus_ground(p), p.background), LABEL_MIN)
+    return (
+        ("label-dim", dim), ("hud-label", hud), ("text-muted", muted), ("text-disabled", placeholder),
+        ("text-placeholder", placeholder),
+        # 1.1.5 (V2): the focused pane title, the status-bar values and the menu titles read 4.5:1
+        ("label-focus", readable_on(p.primary, (p.background, p.surface), LABEL_MIN)),
+        ("hud-value", readable_on(p.foreground, (p.panel,), LABEL_MIN)),
+        # dialog titles and field labels, status words and tool notes: the hue, lifted to 4.5:1 where it is not
+        *((f"label-{name}", readable_on(getattr(p, name), (p.background, p.surface), LABEL_MIN))
+          for name in ("accent", "success", "warning", "error")),
+    )
+
+
+def text_foreground(p: Any) -> str:
+    """1.1.5 (V2): the theme's text colour, lifted only where it reads below 4.5:1 on the background, the surface or
+    a focused input (Solarized Light, 4.39:1 on its surface); every other theme keeps its foreground unchanged."""
+    grounds = (p.background, p.surface, _focus_ground(p))
+    if all(contrast(p.foreground, g) >= LABEL_MIN for g in grounds):
+        return str(p.foreground)
+    return readable_on(p.foreground, grounds, LABEL_MIN)
+
+
+def _boost(p: Any) -> str:
+    """Textual's $boost over the background (foreground at 4%), as drawn under the Hosts pane hint."""
+    return mix(p.background, p.foreground, 0.04)
+
+
+def _focus_ground(p: Any) -> str:
+    """The fill of a focused Input (surface lightened a little), where a placeholder is still shown."""
+    return mix(p.surface, p.foreground, 0.08)
 
 
 def selection_tokens(p: Any) -> dict[str, str]:
@@ -105,7 +178,10 @@ def selection_tokens(p: Any) -> dict[str, str]:
     that fail the check keep Textual's automatic contrast."""
     if p.dark and contrast(p.background, p.primary) >= 4.5:
         return {"block-cursor-foreground": p.background, "block-cursor-background": p.primary}
-    return {}
+    # 1.1.5 (V2): every other theme also gets an explicit ink on the primary fill that reads 4.5:1 (the active tab,
+    # a highlighted row), instead of Textual's automatic text colour (Solarized 3.15:1, GitHub Light 4.30:1).
+    ink = p.background if contrast(p.background, p.primary) >= 4.5 else readable(p.background, p.primary, 4.55)
+    return {"block-cursor-foreground": ink, "block-cursor-background": p.primary}
 
 
 @dataclass(frozen=True)
@@ -139,7 +215,7 @@ class Palette:
             primary=self.primary,
             secondary=self.secondary,
             accent=self.accent,
-            foreground=self.foreground,
+            foreground=text_foreground(self),
             background=self.background,
             surface=self.surface,
             panel=self.panel,
@@ -148,8 +224,43 @@ class Palette:
             success=self.success,
             dark=self.dark,
             variables={"text-muted": self.muted, "footer-key-foreground": self.accent, **button_tokens(self),
-                       **selection_tokens(self)},
+                       **selection_tokens(self), **opt_in_variables(self.id), **label_tokens(self)},
         )
+
+
+# 1.1.0 (Ops Centre S4, brief Default 4): HUDdy Soft Contrast and GitHub Dark are built from huddy-theme 0.1.0, the
+# single source of the shared tokens. SSHush 1.0.3 shipped its own variant of a few roles (SSHush's HUDdy Soft Contrast
+# panel/foreground/secondary and status hues, and the template 1.0 GitHub Dark panel); those stay as explicit,
+# reviewed overrides below so the rendered look is byte-identical to 1.0.3 (tests/test_103_soft_contrast.py and every
+# snapshot). Every other role (background, surface, primary, accent, ...) comes from huddy-theme unchanged.
+SSHUSH_VARIANT: dict[str, dict[str, Any]] = {
+    "huddy": {
+        "panel": "#132643",
+        "foreground": "#c0d0da",
+        "muted": "#78a2be",
+        "secondary": "#94f1fb",
+        "success": "#34d399",
+        "warning": "#fbbf24",
+        "error": "#fb7185",
+        "branches": ("#5ee1ff", "#34d399", "#fbbf24", "#fb7185", "#a5f3fc", "#78a2be", "#3ef0ff", "#64d2ff"),
+    },
+    "github-dark": {
+        "panel": "#21262d",  # 1.0.1: template 1.0 unified GitHub Dark panel
+    },
+}
+_PALETTE_FIELDS = ("id", "name", "dark", "background", "surface", "panel", "foreground", "muted", "primary",
+                   "secondary", "accent", "success", "warning", "error", "branches")
+
+
+def _from_huddy_theme(theme_id: str) -> Palette:
+    """SSHush's palette for a huddy-theme id: the huddy-theme tokens, then SSHush's 1.0.3 variant overrides."""
+    import huddy_theme
+
+    source = huddy_theme.ALL_BY_ID[theme_id]
+    values: dict[str, Any] = {name: getattr(source, name) for name in _PALETTE_FIELDS}
+    values.update(SSHUSH_VARIANT.get(theme_id, {}))
+    values["branches"] = tuple(values["branches"])
+    return Palette(**values)
 
 
 PALETTES: tuple[Palette, ...] = (
@@ -289,29 +400,13 @@ PALETTES: tuple[Palette, ...] = (
         "#f07178",
         ("#82aaff", "#c792ea", "#89ddff", "#c3e88d", "#ffcb6b", "#f78c6c", "#f07178", "#80cbc4"),
     ),
-    Palette(
-        "github-dark",
-        "GitHub Dark",
-        True,
-        "#0d1117",
-        "#161b22",
-        "#21262d",  # 1.0.1: template 1.0 unified GitHub Dark (panel, muted and primary below)
-        "#e6edf3",
-        "#8b949e",
-        "#4493f8",
-        "#bc8cff",
-        "#39c5cf",
-        "#3fb950",
-        "#d29922",
-        "#f85149",
-        ("#58a6ff", "#bc8cff", "#39c5cf", "#3fb950", "#d29922", "#db6d28", "#f85149", "#ff7b72"),
-    ),
+    _from_huddy_theme("github-dark"),  # 1.1.0: tokens from huddy-theme 0.1.0 (+ SSHUSH_VARIANT)
     Palette(
         "github-light",
         "GitHub Light",
         False,
-        "#ffffff",
-        "#f6f8fa",
+        "#f6f8fa",  # 1.1.4 (V2): was pure white; primer canvas-subtle (house no-pure-white rule)
+        "#eaeef2",  # 1.1.4: was #f6f8fa (now the background); primer neutral-subtle keeps the surface step
         "#d0d7de",
         "#1f2328",
         "#656d76",
@@ -530,27 +625,42 @@ PALETTES: tuple[Palette, ...] = (
     # 1.0.1: HUDdy, App Design Template 1.0's default TUI theme (God's Eye HUD, renamed by David on Nov 23, 2026).
     # 1.0.3: HUDdy Soft Contrast (template 1.1 §2.1.1, Spec 1.0 §2.1, SSHush's own variant): background, surface, panel,
     # foreground and secondary are softened at their own hues (within ±2°); muted, accent, status and branches unchanged.
-    Palette(
-        "huddy",
-        "HUDdy",
-        True,
-        "#080e19",
-        "#0d192c",
-        "#132643",
-        "#c0d0da",
-        "#78a2be",
-        "#5ee1ff",
-        "#94f1fb",
-        "#5ee1ff",
-        "#34d399",
-        "#fbbf24",
-        "#fb7185",
-        ("#5ee1ff", "#34d399", "#fbbf24", "#fb7185", "#a5f3fc", "#78a2be", "#3ef0ff", "#64d2ff"),
-    ),
+    _from_huddy_theme("huddy"),  # 1.1.0: tokens from huddy-theme 0.1.0 (+ SSHUSH_VARIANT)
 )
 
-BY_ID = {palette.id: palette for palette in PALETTES}
+# 1.1.3 (Ops Brief S24 Part C): HUDdy Slate (huddy-theme 0.2.0) is an OPT-IN alternate. It is never the default and
+# never part of PALETTES / NAMES, so the Themes menu, the T picker, the t cycle, the Settings dropdown and
+# ``themes list`` show exactly the 1.1.2 themes until Slate is chosen by id (``sshush themes set slate``, the
+# command palette, or a settings file). Its selected rows and focused tabs are #090e18 on #78c8dc through the same
+# selection_tokens rule that gives HUDdy and GitHub Dark their dark-on-accent selection.
+OPT_IN: tuple[Palette, ...] = (_from_huddy_theme("slate"),)
+OPT_IN_IDS: tuple[str, ...] = tuple(palette.id for palette in OPT_IN)
+
+BY_ID = {palette.id: palette for palette in PALETTES}  # the default themes only, exactly as in 1.1.2
+ALL_BY_ID = {palette.id: palette for palette in PALETTES + OPT_IN}  # plus the opt-in themes, by id
 NAMES = [palette.id for palette in PALETTES]
+
+
+def picker_order(enabled_opt_in: set[str] | frozenset[str] = frozenset()) -> tuple[list[Palette], list[Palette]]:
+    """1.1.5 (D2): the order of the Themes menu and the T dialog. ``head`` is HUDdy (the default) and then each
+    enabled opt-in theme (HUDdy Slate); ``rest`` is every other default theme in its usual order. A divider goes
+    between the two. ``NAMES`` / ``PALETTES`` (the t cycle, the Settings dropdown, the CLI) are unchanged."""
+    head = [BY_ID[DEFAULT], *(p for p in OPT_IN if p.id in enabled_opt_in)]
+    rest = [p for p in PALETTES if p.id != DEFAULT]
+    return head, rest
+
+
+def opt_in_variables(theme_id: str) -> dict[str, str]:
+    """Extra Textual theme variables for an opt-in palette (canonical huddy-theme tokens), else an empty dict."""
+    if theme_id not in OPT_IN_IDS:
+        return {}
+    import huddy_theme
+
+    source = huddy_theme.ALL_BY_ID[theme_id]
+    out = {k: v for k, v in source.theme_variables().items() if isinstance(v, str)}
+    out.update({k: v for k, v in getattr(huddy_theme.palette, f"{theme_id.upper()}_EXTRAS", {}).items()
+                if isinstance(v, str) and v.startswith("#")})
+    return out
 
 
 def resolve(theme_id: object) -> str | None:
@@ -559,11 +669,11 @@ def resolve(theme_id: object) -> str | None:
         return None
     key = theme_id.strip().lower()
     key = ALIASES.get(key, key)
-    return key if key in BY_ID else None
+    return key if key in ALL_BY_ID else None
 
 
 def get(theme_id: str | None) -> Palette:
-    return BY_ID[resolve(theme_id) or DEFAULT]
+    return ALL_BY_ID[resolve(theme_id) or DEFAULT]
 
 
 def mix(c1: str, c2: str, t: float) -> str:  # type: ignore[no-redef]  # noqa: F811 - kept from 1.0.0
@@ -613,10 +723,13 @@ def fallback_colours(theme_id: str, system: str | None) -> dict[str, str] | None
     def hx(c: Any) -> str:
         return f"#{int(c[0]):02x}{int(c[1]):02x}{int(c[2]):02x}"
 
-    if theme_id not in FALLBACK_256:
+    from huddy_theme.palette import OPT_IN_FALLBACK_256
+
+    table = FALLBACK_256.get(theme_id) or OPT_IN_FALLBACK_256.get(theme_id)
+    if table is None:
         return None
     if system == "256":
-        return {role: hx(EIGHT_BIT_PALETTE[i]) for role, i in FALLBACK_256[theme_id].items()}
+        return {role: hx(EIGHT_BIT_PALETTE[i]) for role, i in table.items()}
     if system == "standard":
         return {role: hx(STANDARD_PALETTE[ANSI_COLOR_NAMES[name]]) for role, name in FALLBACK_16.items()}
     return None

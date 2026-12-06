@@ -1,0 +1,25 @@
+SSHush 1.1.10 huddy 80x24 menu Themes: box x=49 y=1 w=24 h=20
+ SSHush 1.1.10   File  Edit  View  Network  Mesh  Themes  Help                  
+                                                 ╭──────────────────────╮       
+                                                 │ ◆ HUDdy (default)    │       
+                                                 │───────────────────── │       
+                                                 │ ◇ Tokyo Night        │       
+                                                 │ ◇ Solarized Dark     │       
+                                                 │ ◇ Solarized Light    │       
+                                                 │ ◇ Gruvbox            │       
+                                                 │ ◇ Dracula            │       
+                                                 │ ◇ Monokai            │       
+                                                 │ ◇ Tomorrow Night     │       
+                                                 │ ◇ Material Dark      │       
+                                                 │ ◇ GitHub Dark        │       
+                                                 │ ◇ GitHub Light       │       
+                                                 │ ◇ Pride             ▇│       
+                                                 │ ◇ Lux Marble         │       
+                                                 │ ◇ Koi                │       
+                                                 │ ◇ Starship           │       
+                                                 │ ◇ Powerlevel10k      │       
+                                                 │        ▼ more        │       
+                                                 ╰──────────────────────╯       
+                                                                                
+ MODE  demo  HOSTS  6  KEYS  0  LINKS  0/0 verified  THEME  HUDdy  STATE  demo  
+ SELECTED  demo-cabin  TAB  Inventory  SERVICE  off  HELP  ? keys  F10 menu     

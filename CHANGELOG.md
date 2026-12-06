@@ -1,5 +1,197 @@
 # Changelog
 
+## 1.1.11 (2026-12-05)
+
+Final tidy round on 1.1.10. See CHANGES.md for details. No change to what SSHush does. One UI fix: the open menu.
+
+- **Open menus no longer hide the workspace.** 1.1.10 painted a full-width opaque band from the menu bar to the bottom
+  of the open menu; at 120x40 and 160x45 that hid the Hosts list, the top borders of both panes, the Inventory tabs and
+  the selected host's details. A menu now overlays only its own box, its shadow (right column, bottom row) and an
+  opaque margin of one cell beyond the box, so no text still touches the border (the 1.1.10 gain). Every cell more than
+  two cells from the box is identical to the screen without the menu, for every menu, HUDdy and Slate, at 80x24,
+  120x40 and 160x45. New tests: `tests/test_119_menu_outside_unchanged.py` (fails on the 1.1.10 code, passes now) and
+  `tests/test_120_dialogs_render.py` (every dialog: panel inside the screen, nothing leaking around it, no pure white).
+  Pictures before and after: `qa/menu-overlap-1.1.11/`.
+- The trufflehog gate has one scoped allowlist: the unverified `Box` hit on line 63 of the vendored
+  `wheelhouse/textual-8.2.8-py3-none-any.whl` (a file hash in its RECORD). The wheel is unchanged (sha256 pinned in
+  `packaging/trufflehog_scoped.zsh`). A Box hit in any other file, or any other detector anywhere, still fails the gate.
+- `paste-blocks/PASTE-BLOCKS.md` no longer describes the removed Ollama pre-check or the old staging path; it describes
+  the real `mktemp -d "$TMPB/sshush-1.1.11-stage.XXXXXX"` staging and the wrapper's `sshush-1.1.11-wrap.XXXXXX`.
+- `pyproject.toml` authors: David P. Rush <davidprush@gmail.com>. Licence stays MIT.
+- README: the upgrade sentence lists 1.1.8, 1.1.9 and 1.1.10 correctly (1.1.10 had garbled it).
+
+## 1.1.10 (2026-12-05)
+
+Closing round for every open SSHush defect. See CHANGES.md for details.
+
+- Open menus sit on an opaque band (theme `$background`) that covers every row of the box plus a one-cell shadow
+  column and shadow row, so host-list and pane text is never cut mid-word at the box edge (HUDdy and Slate, 80x24 and
+  120x40). Regression: `tests/test_118_menu_edges.py`; before/after pictures in `qa/menu-overlap-1.1.10/`.
+- The 16 stale cases that still expected the pre-1.1.6 see-through dialogs now assert the opaque-dialog design.
+- The release gate runs the full `tests/` suite serially (`packaging/full_suite.zsh`) and fails unless every
+  `tests/test_*.py` file ran. Snapshot tests no longer share a fixed `/tmp` scratch folder.
+- The paste block stages in `sshush-1.1.10-stage.XXXXXX` and the wrapper in `sshush-1.1.10-wrap.XXXXXX`.
+- The leftover Ollama loopback pre-check is gone from the block (SSHush never uses a model server).
+- Test fixtures no longer hold a real volume path or a stored private-key placeholder; throwaway keys are made at
+  test time. gitleaks and trufflehog report 0 findings with no new allowlist entries.
+
+
+## 1.1.9 (2026-12-05)
+
+Paste-block and packaging round on 1.1.8. See CHANGES.md for details. No change to what SSHush does.
+
+- The paste block and wrapper have no `#` comment lines inside the subshell, so the `# comment line` check in
+  `paste-blocks/test-blocks.zsh` passes on them (1.1.8 had three at lines 66, 77 and 78).
+- Release packaging now lives in the tree (`packaging/make_release_zip.py`) and always packs `test-blocks.zsh` from the
+  tree at the pack commit. At pack time it fails unless the working file, the committed file and the file read back
+  out of the finished zip are byte-identical. (The 1.1.8 zip shipped an older helper, 13,613 bytes against 14,560 at
+  the tag.)
+- `HANDOVER.md` records that archive commit `20226c1` in `sshush-2026-11` is authored by Grok Bot; the archive history
+  is not rewritten.
+
+## 1.1.8 (2026-12-04)
+
+Offline-install round on 1.1.7. See CHANGES.md for details.
+
+- The release zip now includes a sha-pinned wheelhouse of every runtime dependency (arm64 macOS, Python 3.13 wheels
+  only). The paste block verifies all N wheels and prints `offline: all N wheels in the zip` before it touches the
+  existing install, then installs with `--no-index --find-links` so it never contacts the network.
+- A missing or mismatched wheel stops the block with nothing installed. pipx rollback if the install itself fails is
+  unchanged.
+
+## 1.1.7 (2026-12-03)
+
+Small round on 1.1.6. See CHANGES.md for details.
+
+- The install wrapper (and the block, in the same form) strips a trailing slash from TMPDIR before joining a path, so a
+  TMPDIR that already ends in / no longer produces T//. test-blocks checks the real expanded paths.
+- Real Ghostty captures of Themes and Help at 80x24 in HUDdy and Slate (1.1.5 vs 1.1.7) are in evidence/ghostty/.
+
+## 1.1.6 (2026-12-03)
+
+Polish round on 1.1.5. See CHANGES.md for details.
+
+- Themes and Help dialogs are fully opaque (`SSHushModal` overrides Textual's `ModalScreen` 60% overlay): host names
+  from the screen behind no longer show through the border, the padding, or the 1-cell margin around the box at 80x24,
+  in every theme.
+- In demo mode the Settings / About line shows the friendly `state_label` (`demo`), never a raw temp path. The same
+  rule is tested on every main screen.
+- Topology `~` (illustrative) spokes read at least 3:1 against the background in every theme, 4.5:1 where a lift
+  reaches it. Measured from the drawn screen for all 24 themes.
+
+## 1.1.5 (2026-12-03)
+
+Polish round on 1.1.4. See CHANGES.md for details.
+
+- The T dialog opens on the theme in use, marked `✓ … (current)`, so Enter keeps it; it has a Close button and fits
+  80x24. HUDdy is first (marked default) in the Themes menu and the T dialog, then HUDdy Slate once enabled, a divider,
+  then the rest.
+- All text reads at least 4.5:1 in every theme (muted text, placeholders, Select prompts, the focused title, status
+  values, menu and dialog titles, status words, mesh-view labels); disabled buttons stay dimmer but at least 3:1, at
+  full opacity. Measured from the drawn screen for all 24 themes.
+- STATE shows `demo`, `~/…/<folder>` or the folder name, never a temp path. The Hosts hint is `n add · Enter select` in
+  the status-bar key style. Scrollbars use the theme colours. The Themes menu scrolls with ▲/▼ cues at 80x24; at
+  120x40 the Hosts list fits its hosts with a `6 hosts · press n to add` line.
+- The release zip ships a `.gitleaks.toml`, and `redact.py` holds no literal key header: gitleaks on the unzipped zip
+  (wheels and sdists expanded) reports nothing. Documentation examples use RFC 5737 addresses.
+- `stop_service` reports a service that exits while being checked as stopped; the service lifecycle test waits on
+  events instead of fixed times.
+
+## 1.1.4 (2026-12-03)
+
+Fix round on 1.1.3 (functional items 1-7, visual items V1-V5). See CHANGES.md for details.
+
+- `mypy --strict` clean (typing only). The `jobs.sqlite.bak-*` backup is created with mode 600 (O_EXCL, never through
+  a symlink). `sshush tui --demo` is accepted. Two workflow tests no longer look for a machine-wide `sleep 30`.
+- One universal paste block for AirHub, AlphaPro and AirClient (host detection), fetched by a wrapper that pins its
+  sha256 and runs it with `/bin/zsh -f`; no `!`, `${TMPDIR:-/tmp}` only, swap reported as information only. A failed
+  install rolls back to the previous version (also in `scripts/install.sh`).
+- Contrast: unfocused pane titles use a new `$label-dim` (4.5:1 or better), status-bar labels and the brand a new
+  `$hud-label` (4.5:1 on the primary fill), muted text at least 3:1; measured from the drawn screen for every theme.
+  Unfocused pane titles are brighter in HUDdy (an intentional look change).
+- GitHub Light background `#f6f8fa` (no pure white in any theme).
+- 80x24: version always in the header, Hosts stacked above the details, status bar fitted to the width (HELP always
+  kept, STATE cut from the left). 120x40: the activity log takes only the rows it needs.
+- `sshush themes list`: heading, HUDdy first marked default, colour swatches on a terminal.
+- `.gitleaksignore` suppresses the two synthetic historic findings in `gitleaks git` too. LICENSE: David P. Rush.
+
+## 1.1.3 (2026-11-30)
+
+Additive follow-up to 1.1.2 (Ops Brief S24 Part C). All 1.1.2 behaviour is preserved. The default look (HUDdy and
+GitHub Dark, and every other default theme) is pixel-identical to 1.1.2: every 1.1.2 snapshot differs only in the
+version shown in the title bar.
+
+- **HUDdy Slate, an opt-in alternate theme** (`huddy-theme` 0.2.0, was 0.1.0). Canonical Slate tokens: panels
+  `#090e18`, text `#d9e4f1`, accent `#78c8dc`, no pure white. A focused tab and a selected row use `#090e18` text on
+  `#78c8dc`; menus and dialogs stay see-through. Choose it with `sshush themes set slate` or a
+  settings file. It is not in the default theme list, the picker, the `t` cycle or the default Settings dropdown
+  (it appears in them while it is the theme in use); `sshush themes list --all` lists it. A saved theme is never
+  overwritten, and HUDdy stays the default.
+- `huddy-theme` is pinned to 0.2.0 (default HUDdy and GitHub Dark tokens are byte-identical to 0.1.0). Paste blocks
+  and test-blocks use the 0.2.0 wheel (sha256 `f100c91f…`) and stage in `${TMPDIR:-/tmp}/ops-s24-sshush-1.1.3`.
+- New tests (`tests/test_114_slate.py`, golden values in `tests/fixtures/golden_112.json` from the 1.1.2 code).
+
+## 1.1.2 (2026-11-28)
+
+Additive follow-up to 1.1.1. All 1.1.1 behaviour is preserved, except the Ops forced-command path.
+
+- **Absolute `~/.local/bin/ops-agent` path in every Ops forced command.** Forced commands run under
+  `PATH=/usr/bin:/bin:/usr/sbin:/sbin`, so the bare name `ops-agent` is not found. `ops-read`, `ops-act`
+  and `act-gate` now use the destination account's absolute `<HOME>/.local/bin/ops-agent <mode>`, with
+  `<HOME>` resolved on the destination at preview/install time (never the source home). The allow-list
+  accepts only that exact form (safe path characters, no `..`). If the agent is missing, the line is still
+  written and the preview/JSON report `agent_present: false` with a warning. `mesh authkeys install` and
+  `mesh ops-act` rewrite existing 1.1.1 bare-name lines inside SSHush's marked block (preview shows old and
+  new lines; undo restores them). When the command is already set to the same mode but the remote still has
+  a bare name, that is a migration, not a no-op: the real remote file is read first, and `noop: true` is
+  reported only when every ops-act line in the marked block is already the exact absolute form. An already-set
+  no-op now includes `noop: true` in
+  `sshush-ops-act/1`. `ops-models` is unchanged (`command="/usr/bin/false"`). See
+  `paste-blocks/OPS-ACT-UPDATE.md`.
+
+## 1.1.1 (2026-11-28)
+
+Additive follow-up to 1.1.0. All 1.1.0 behaviour is preserved. No look, layout, theme, key-generation or
+`~/.ssh` behaviour change. Key files are never deleted.
+
+- **`sshush keys retire <fingerprint>`**: without `--confirm`, preview only (fingerprint, purpose, whether it is the
+  active key, where it is installed from SSHush records, what stops working, and the exact phrase). With
+  `--confirm "APPROVE RETIRE <fingerprint>"` the key is marked retired in SSHush key status; the file is kept. Wrong
+  or missing phrase, an unknown or already-retired key, or the only active key for a purpose that is installed on a
+  host (use `mesh rekey` instead) exits non-zero and changes nothing. Recorded as a change, so `sshush undo apply`
+  un-retires it. `--json` uses schema `sshush-keys-retire/1` (fingerprint, purpose, status, phrase or change_id; never
+  key text).
+- **`sshush keys copy-public <fingerprint>`**: after `APPROVE COPY PUBLIC <fingerprint>`, the public key line is
+  copied with `pbcopy` or OSC 52 (never printed). Stdout and `--json` (`sshush-keys-copy/1`) contain only fingerprint,
+  purpose and `copied`. The private key is never read.
+- **`sshush mesh ops-act --to <mac> --command act-gate|act`**: switches only the ops-act forced-command line inside
+  SSHush's marked block between the two allow-listed option strings. Preview, typed phrase `APPROVE OPS-ACT <mac> <plan16>`,
+  backup, recorded change, and undo. The chosen command is persisted per destination so a later `mesh authkeys install`
+  regenerates the same command. See `paste-blocks/OPS-ACT-UPDATE.md`.
+- **`n_keys`** on `sshush keys --json`: integer row count (including retired) at the top level after `keys`. Schema id
+  stays `sshush-keys/1`; every existing field is unchanged. Ops Centre 0.6.0 treats `n_keys` as optional.
+
+## 1.1.0 (2026-11-26)
+
+Ops Centre onboarding (Spec 2.1 stage S4). SSHush stays 100% standalone: nothing changes when Ops Centre is absent.
+No look, layout, mesh, approval, pinning, subnet or `~/.ssh` behaviour change.
+
+- **`sshush health --json`**: one `ops-health/1` object (built and checked with `ops-core` 0.1.1), local state only,
+  counters `hosts_total`, `hosts_reachable`, `keys_ok`, `ops_keys_ok` and (once a sync ran) `last_sync_age_s`; theme
+  id and source; swap and RSS. A payload with anything secret-like becomes `invalid-health`. `host` comes from the
+  fleet's `this`, the new optional settings key `ops_host`, or `SSHUSH_OPS_HOST`, and is never invented.
+- **`sshush keys --json`** (`sshush-keys/1`): key metadata only, scrubbed and refused if anything secret-like remains.
+  `keys list` and `keys generate` are unchanged.
+- **Restricted Ops keys** `ops-read`, `ops-act`, `ops-models` (`sshush mesh ops-keys`, typed approval
+  `APPROVE NEW KEYS ops-read,ops-act,ops-models`), installed through the existing authorized_keys block with forced
+  commands matching ops-agent 0.1.2, and client stanzas with `IdentitiesOnly yes` and `ConnectTimeout 3`. The
+  authorized_keys line validator (local and remote) accepts each Ops option string only on its own purpose's line.
+- **Packaged `ops-app.toml` (`ops-app/2`) and `ops-role.toml` (`ops-role/1`)**.
+- **Dependencies:** `ops-core>=0.1.1,<0.2` and `huddy-theme==0.1.0`, installed from the local wheels shipped in
+  `dist/`. HUDdy and GitHub Dark tokens now come from `huddy-theme`; SSHush 1.0.3's own variant roles stay as explicit
+  overrides (`themes.SSHUSH_VARIANT`), so every palette is byte-identical to 1.0.3.
+- Snapshots: only the version text in the title (`SSHush 1.0.3` -> `SSHush 1.1.0`) changed.
+
 ## 1.0.3 (2026-11-24)
 
 HUDdy Soft Contrast and dark selected-item text (App Design Template 1.1 §2.1.1 and §2.5, HUDdy Soft Contrast
@@ -87,7 +279,7 @@ Restyled onto the Dirlume 1.7.3 TUI template: Dirlume 1.7.1's layout, 1.7.2's co
 First final 0.6 release: the mesh tools from 0.6.0rc1 to rc5, plus a user-editable fleet file and a repository ready for GitHub.
 
 **New: the fleet comes from a file you edit, `<state>/fleet.json`.**
-- No machine names or addresses are built into the code any more. `sshush mesh fleet --example` prints an example with placeholder hosts (`host-a`, `host-b`, `host-c`, `host-r`, `host-m`) and documentation addresses (`192.0.2.x`, `169.254.77.x`); the same file is in `examples/fleet.example.json`.
+- No machine names or addresses are built into the code any more. `sshush mesh fleet --example` prints an example with placeholder hosts (`host-a`, `host-b`, `host-c`, `host-r`, `host-m`) and documentation addresses (`192.0.2.x`, `198.51.100.x`); the same file is in `examples/fleet.example.json`.
 - `sshush mesh fleet --install FILE` validates the file (user name, unique member names, roles `full` / `receive-only` / `inventory-only`, addresses, at least one full member) and installs it with a preview, a typed approval and undo. `sshush mesh fleet` shows the fleet and where it came from.
 - TUI: Mesh > Show the fleet, Install a fleet file, Save this state's fleet to fleet.json.
 
@@ -97,7 +289,7 @@ First final 0.6 release: the mesh tools from 0.6.0rc1 to rc5, plus a user-editab
 
 **Repository.**
 - Thorough README (zsh), CONTRIBUTING.md, SECURITY.md, MIT license (David Rush), a broader `.gitignore`, CI on Python 3.11 to 3.13.
-- Documentation, examples and tests use placeholders only (`host-a`, `192.0.2.x`, `198.51.100.x`, `mac-a.local`, `/Users/you`). The 0.5.x screenshots were removed from the tree because they showed real addresses; `tools/capture_shots.py` regenerates them.
+- Documentation, examples and tests use placeholders only (`host-a`, `192.0.2.x`, `198.51.100.x`, `mac-a`, `/Users/you`). The 0.5.x screenshots were removed from the tree because they showed real addresses; `tools/capture_shots.py` regenerates them.
 
 **Live QA (from the rc5 run).** Runbook steps 1 to 9 and 13 passed live on all three Macs. Steps 10 to 12 (optional) were not run live; they are covered by automated tests only. See QA_REPORT.md.
 
@@ -112,7 +304,7 @@ First final 0.6 release: the mesh tools from 0.6.0rc1 to rc5, plus a user-editab
 - `docs/TUI-Parity.md` maps every command to its TUI location. A test reads the CLI parser and fails if any 0.6 or policy command has no TUI action; pilot tests drive the new actions at 80x24 and 70x24.
 
 **Runbook fixes from the live run.**
-- The wheel is copied with `scp host-r.local:...`; `scp 192.0.2.92:...` fails with `Permission denied (publickey)` because the `host-r.local` alias in `~/.ssh/config` carries the user and key.
+- The wheel is copied with `scp host-r:...` (an `~/.ssh/config` alias); `scp 192.0.2.92:...` fails with `Permission denied (publickey)` because the `host-r` alias in `~/.ssh/config` carries the user and key.
 - `pipx install --force` ignores `--python` (verified with pipx 1.18.11), so the upgrade line is `pipx install --force <wheel>`, with `pipx reinstall --python python3.13 sshush` when the interpreter must change, and a check of the venv's python.
 - New appendix: Doing this in the TUI.
 
@@ -142,7 +334,7 @@ First final 0.6 release: the mesh tools from 0.6.0rc1 to rc5, plus a user-editab
   - On Host-A and Host-C, en2/en3 are listed before bridge0. `route -n get` answers bridge0, so the two disagreed and the address was denied.
   - On Host-B, bridge0 comes before en9/en12, so it passed.
 - Fix: new **route-pinned** approvals.
-  - You approve a narrower range on one interface (for example bridge0 169.254.77.0/24, or a /32 host) by typing `APPROVE PINNED bridge0 169.254.77.0/24`. The range must lie inside a prefix that interface holds now.
+  - You approve a narrower range on one interface (for example bridge0 198.51.100.0/24, or a /32 host) by typing `APPROVE PINNED bridge0 198.51.100.0/24`. The range must lie inside a prefix that interface holds now.
   - An address in the range is allowed only when the OS's own route for that exact address uses the pinned interface.
   - The address is still denied when:
     - the route goes elsewhere (`route_mismatch`);
@@ -158,7 +350,7 @@ First final 0.6 release: the mesh tools from 0.6.0rc1 to rc5, plus a user-editab
 - `policy enable` also takes `--interface NAME --cidr CIDR` as an alternative to `--index`.
 
 **Docs and seed text.**
-- The Thunderbolt Bridge is shown as bridge0 169.254.0.0/16, as macOS reports it, plus the route-pinned 169.254.77.0/24.
+- The Thunderbolt Bridge is shown as bridge0 169.254.0.0/16, as macOS reports it, plus the route-pinned 198.51.100.0/24.
 - Runbook step 3 has corrected per-Mac commands, a route check, and fallbacks for a genuinely ambiguous route: turn off IPv4 on the stray adapter, or add static host routes.
 
 **Compatibility.** Existing policy files load unchanged and keep their fingerprints; `route_pinned` is written only for new pinned entries. Keys, inventory and mesh state are untouched.

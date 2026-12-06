@@ -779,7 +779,8 @@ class Backend:
         try:
             from sshush.service import rpc
 
-            return rpc(self.paths, "job.cancel", {"id": job_id}).get("job", {})
+            cancelled: dict[str, Any] = rpc(self.paths, "job.cancel", {"id": job_id}).get("job", {})
+            return cancelled
         except SSHushError:
             return self.jobs.request_cancel(job_id)
 
@@ -821,7 +822,7 @@ class Backend:
             return False
         return bool(self.inventory.get_user_key(key_id)["has_passphrase"])
 
-    def _workflow_context(self, cancel: Any, job_id: str, passphrase: str | None, clock: Any):
+    def _workflow_context(self, cancel: Any, job_id: str, passphrase: str | None, clock: Any) -> Any:
         """Executor context for one workflow step.
 
         The resolver and the clock are the same objects used for address
@@ -997,8 +998,8 @@ class Backend:
         cancel: Any = None,
     ) -> dict[str, Any]:
         """Claim the waiting step, then copy only if the typed plan is still current."""
-        from sshush.approvals import ApprovalError
         from sshush.canon import payload_hash
+        from sshush.errors import ApprovalError
         from sshush.ssh import StepClock
 
         claim = self.workflows.claim_for_side_effect(run_id, step_key)
@@ -1665,7 +1666,8 @@ class Backend:
 def _ep(device: dict[str, Any], endpoint_id: str) -> dict[str, Any]:
     for item in device["endpoints"]:
         if item["id"] == endpoint_id:
-            return item
+            found: dict[str, Any] = item
+            return found
     raise ValidationError("endpoint not found on device")
 
 

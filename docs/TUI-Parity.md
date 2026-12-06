@@ -2,7 +2,7 @@
 
 Every 0.6 command, and `policy discover/enable/check/disable/show`, has a TUI action that calls the same functions, so it shows the same preview, asks for the same typed approval line, and has the same undo. `tests/test_060_rc5_parity.py` reads the CLI parser and fails if a command has no registered TUI action (`PARITY` in `src/sshush/ui/tools06.py`), and pilot tests drive the new actions at 80x24 and 70x24.
 
-50 commands, all mapped. No 0.6 action is CLI-only.
+51 commands, all mapped. No 0.6 action is CLI-only.
 
 How every screen works: pick the action, fill its fields, press **Preview**, type the line after "Type exactly:", press **Approve** (read-only actions say **Run**). Back or Esc always returns to the main screen. A failed step keeps your input; passphrase fields are always cleared.
 
@@ -24,6 +24,8 @@ How every screen works: pick the action, fill its fields, press **Preview**, typ
 | 6 | `sshush mesh config` | Mesh > Mesh… (m) > **Write the client fragment** |
 | 5 | `sshush mesh hostkey` | Mesh > Mesh… (m) > **Show and copy this Mac's HOSTKEY line** |
 | 4 | `sshush mesh keys` | Mesh > Mesh… (m) > **Create mesh keys** |
+| 4 | `sshush mesh ops-keys` | Mesh > Mesh… (m) > **Create Ops Centre keys (optional)** (1.1.0) |
+| 4 | `sshush mesh ops-act` | Mesh > Mesh… (m) > **Set the ops-act forced command** (1.1.1) |
 | 8 | `sshush mesh matrix` | Mesh > Mesh… (m) > **Run the matrix from this Mac** |
 | 5 | `sshush mesh pin` | Mesh > Mesh… (m) > **Pin host keys from pasted lines** |
 | 4 | `sshush mesh rekey` | Mesh > Mesh… (m) > **Rekey a mesh key** |

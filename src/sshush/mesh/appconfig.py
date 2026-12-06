@@ -118,7 +118,8 @@ def load_snapshot(folder: Path) -> dict[str, Any]:
             raise SSHushError("unsafe_path", "snapshot manifest has a path outside home")
         if item["category"] not in CATEGORIES or item["path"] not in CATEGORIES[item["category"]]:
             raise SSHushError("unsafe_path", f"{item['path']} is not on the whitelist")
-    return data
+    checked: dict[str, Any] = data
+    return checked
 
 
 def _snapshot_bytes(folder: Path, item: dict[str, Any]) -> bytes:

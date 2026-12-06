@@ -36,6 +36,14 @@ def add_parsers(sub: Any) -> None:
     p = ms.add_parser("keys", help="create the mesh-admin, mesh-sync and mesh-tasks keys")
     p.add_argument("--admin-no-passphrase", action="store_true", help="make mesh-admin passphrase-free (no prompt)")
     _confirm(p)
+    _confirm(ms.add_parser("ops-keys", help="1.1.0: create the restricted Ops Centre keys ops-read, ops-act and ops-models"))
+    p = ms.add_parser("ops-act", help="1.1.1: set the ops-act forced command (act-gate or act) on a destination")
+    p.add_argument("--to", required=True, help="destination Mac name")
+    p.add_argument("--command", dest="ops_act_command", required=True, help='act-gate (default) or act')
+    p.add_argument("--via", choices=("lan", "tb"), default="lan")
+    p.add_argument("--bootstrap-key", default="", help="existing private key for the first install")
+    p.add_argument("--json", action="store_true", help="sshush-ops-act/1 JSON (no key text)")
+    _confirm(p)
     p = ms.add_parser("rekey", help="replace a mesh key: retire the old one (kept), create a new one; with undo")
     p.add_argument("--purpose", choices=meshplan.PURPOSES)
     p.add_argument("--no-passphrase", action="store_true", help="the new key is passphrase-free (no prompt)")
@@ -246,6 +254,15 @@ def _mesh(args: argparse.Namespace, backend: Any) -> int:
         return 0
     if c == "keys":
         return _mesh_keys(args, backend)
+    if c == "ops-keys":
+        return _mesh_ops_keys(args, backend)
+    if c == "ops-act":
+        from sshush.mesh.opsact import main as ops_act_main
+
+        return ops_act_main(
+            backend, args.to, args.ops_act_command, confirm=args.confirm, as_json=args.json,
+            via=args.via, bootstrap_key=args.bootstrap_key,
+        )
     if c == "rekey":
         return _mesh_rekey(args, backend)
     if c == "hostkey":
@@ -340,6 +357,29 @@ def _mesh_keys(args: argparse.Namespace, backend: Any) -> int:
             pp = None
     admin_pp = None
     return 1 if failed or skipped else 0
+
+
+def _mesh_ops_keys(args: argparse.Namespace, backend: Any) -> int:
+    """1.1.0 (Ops Centre S4): the three restricted Ops keys, through the same preview + typed approval as mesh keys
+    (``APPROVE NEW KEYS ops-read,ops-act,ops-models``). Passphrase-free: they run unattended and are restricted on the
+    remote side by forced commands. Works whether or not any Ops Centre component is installed."""
+    this = _this(backend)
+    create = meshplan.missing_ops_purposes(backend)
+    if not create:
+        _say("ops-read, ops-act and ops-models already exist. Existing keys are never replaced.")
+        return 0
+    payload = {"action": "key.create", "purposes": create, "this": this}
+    text = meshplan.ops_keys_text(create)
+    _gate(backend, payload, text, args)
+    failed = []
+    for purpose in create:
+        try:
+            record = backend.generate_key(purpose, f"sshush-{this}-{purpose}", passphrase=None, confirm_empty=True)
+            _say(f"created {purpose} {record['fingerprint']}  passphrase=no")
+        except SSHushError as exc:
+            failed.append(purpose)
+            _say(f"FAILED {purpose}: {exc.message} (the other keys are still created)")
+    return 1 if failed else 0
 
 
 def _mesh_rekey(args: argparse.Namespace, backend: Any) -> int:

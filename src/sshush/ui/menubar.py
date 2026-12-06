@@ -4,24 +4,30 @@ Copyright (c) 2026 Dirlume contributors, MIT. Adapted for SSHush (imports only).
 Keyboard: F10 opens the first menu, alt+letter opens a menu by its underlined
 letter. Inside a menu, arrows move, left/right switch menus, Enter runs, Esc
 closes. Mouse: click a title to open, click an item to run it, click elsewhere
-to close. Menus open over a see-through backdrop: only the drop-down box is opaque.
+to close. 1.1.10: the drop-down sits on a solid band. 1.1.11: the band is only the box's own patch: the box, a
+one-cell shadow column on its right and a shadow row under it, and an opaque margin of one cell beyond the box on its
+left, right and bottom, so no text behind a menu touches its border. Everything farther away stays as it was.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from rich.text import Text
 from textual import events, on
 from textual.app import ComposeResult
 from textual.binding import Binding
+from textual.color import Color
 from textual.containers import Vertical
+from textual.geometry import Region
 from textual.screen import ModalScreen
 from textual.widget import Widget
 from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
 
+from sshush.themes import contrast, readable
 from sshush.ui.dlayout import check_mark, radio_mark
 
 
@@ -78,7 +84,7 @@ def tidy_separators(items: list[Item]) -> list[Item]:
     return out
 
 
-def screen_width(node) -> int:
+def screen_width(node: Any) -> int:
     """The terminal width, or 'unlimited' when there is no running app (unit tests of the row builder)."""
     try:
         return int(node.app.size.width) or 10_000
@@ -90,11 +96,11 @@ class MenuBar(Widget):
     """The bar itself. Renders titles; the open one is highlighted."""
 
     DEFAULT_CSS = """
-    MenuBar { height: 1; width: 1fr; background: $panel; color: $foreground; }
+    MenuBar { height: 1; width: 1fr; background: $panel; color: $hud-value; }
     """
     can_focus = False
 
-    def __init__(self, menus: list[Menu], brand: str = "", **kw):
+    def __init__(self, menus: list[Menu], brand: str = "", **kw: Any) -> None:
         super().__init__(**kw)
         self.menus = menus
         self.brand = brand
@@ -113,7 +119,8 @@ class MenuBar(Widget):
         if brand and self.size.width and Text(brand).cell_len + 3 + titles_w > self.size.width:   # 1.6.3: titles first
             brand = brand.split()[0] if len(brand.split()[0]) + 3 + titles_w <= self.size.width else ""
         if brand:
-            t.append(f" {brand} ", style=f"bold {bg} on {primary}")
+            label = (getattr(styles, "variables", None) or {}).get("hud-label", bg)  # 1.1.4 V1
+            t.append(f" {brand} ", style=f"bold {label} on {primary}")
             t.append(" ")
         for i, m in enumerate(self.menus):
             start = t.cell_len
@@ -122,7 +129,9 @@ class MenuBar(Widget):
             if pos >= 0:
                 label.stylize("underline", pos + 1, pos + 2)
             if i == self.open_index:
-                label.stylize(f"bold {bg} on {accent}")
+                # 1.1.5 (V2): the open menu's title reads 4.5:1 on the accent fill in every theme
+                ink = bg if contrast(bg, accent) >= 4.5 else readable(bg, accent, 4.55)
+                label.stylize(f"bold {ink} on {accent}")
             t.append_text(label)
             self.spans.append((start, t.cell_len))
         return t
@@ -139,18 +148,87 @@ class MenuBar(Widget):
             self.app.open_menu(i)  # type: ignore[attr-defined]
 
 
+def shadow_colour(background: str) -> str:
+    """1.1.10: the menu shadow, a darker shade of the theme background (opaque, never pure white)."""
+    try:
+        base = Color.parse(background or themes.FALLBACK_BACKGROUND)
+    except Exception:
+        base = Color.parse(themes.FALLBACK_BACKGROUND)
+    return base.blend(Color(0, 0, 0), 0.45).hex
+
+
+class MenuVeil(Widget):
+    """1.1.11: the opaque patch behind an open drop-down: the box, its shadow and a margin of one cell.
+
+    The patch is the box widened by one cell on the left and by two on the right (the shadow column, then one margin
+    cell) and made two rows taller (the shadow row, then one margin row). It paints the theme background, with the
+    shadow column and shadow row in the shadow colour. Nothing outside the patch is covered, so the rest of the
+    workspace is shown unchanged and no word touches the box border.
+    """
+
+    DEFAULT_CSS = """
+    MenuVeil { layer: veil; width: 0; height: 0; background: $background; }
+    """
+    can_focus = False
+
+    def __init__(self) -> None:
+        super().__init__(id="menu-veil")
+        self.box = Region(0, 0, 0, 0)
+
+    def render(self) -> Text:
+        w, h = self.size.width, self.size.height
+        left, top = self.region.x, self.region.y
+        box = self.box
+        shade = f"on {shadow_colour(self.app.current_theme.background or '')}"
+        t = Text(no_wrap=True, overflow="crop")
+        for row in range(h):
+            y = top + row
+            if row:
+                t.append("\n")
+            cells = [False] * w
+            if box.area:
+                if box.y + 1 <= y <= box.bottom:
+                    if 0 <= box.right - left < w:
+                        cells[box.right - left] = True            # shadow column
+                if y == box.bottom:
+                    for x in range(box.x + 1, box.right + 1):
+                        if 0 <= x - left < w:
+                            cells[x - left] = True                # shadow row
+            x = 0
+            while x < w:
+                on = cells[x]
+                n = x
+                while n < w and cells[n] == on:
+                    n += 1
+                t.append(" " * (n - x), style=shade if on else "")
+                x = n
+        return t
+
+
+class MenuBox(Vertical):
+    """The drop-down box. Refits the veil whenever its size changes (scroll cues, footer, terminal resize)."""
+
+    def on_resize(self, _event: events.Resize) -> None:
+        fit = getattr(self.screen, "fit_veil", None)
+        if fit is not None:
+            self.call_after_refresh(fit)
+
+
 class MenuScreen(ModalScreen[str | None]):
     """One open drop-down. Dismisses with the chosen action (or None)."""
 
     DEFAULT_CSS = """
-    MenuScreen { background: transparent; align: left top; padding: 0; }
-    MenuScreen > #dropdown { width: auto; height: auto; max-height: 90%; background: $surface;
+    MenuScreen { background: transparent; align: left top; padding: 0; layers: veil menu; }
+    MenuScreen > #dropdown { layer: menu; width: auto; height: auto; max-height: 90%; background: $surface;
                               border: round $accent; padding: 0; }
     MenuScreen #menu-why { height: auto; padding: 0; background: $surface; }
     MenuScreen OptionList { width: auto; height: auto; max-height: 40; border: none; background: $surface;
                             padding: 0; scrollbar-size-vertical: 1; overflow-x: hidden; }
     MenuScreen OptionList:focus { border: none; }
     MenuScreen OptionList > .option-list--option-highlighted { background: $accent 35%; text-style: none; }
+    MenuScreen .menu-cue { height: 1; width: 100%; background: $surface; color: $text-muted; content-align: center middle;
+                           display: none; }
+    MenuScreen .menu-cue.-on { display: block; }
     """
     BINDINGS = [
         Binding("escape,f10", "close", "Close", show=False),
@@ -216,8 +294,12 @@ class MenuScreen(ModalScreen[str | None]):
             if not it.is_separator and it.enabled is not None and not it.enabled():
                 r = it.why or (reason_of(it) if reason_of else "") or "not available right now"
                 why.setdefault(r, []).append(it.label.rstrip("…"))
-        with Vertical(id="dropdown"):
+        yield MenuVeil()
+        with MenuBox(id="dropdown"):
+            # 1.1.5 (V6): when the screen is too short for every item the list scrolls, with a cue above and below
+            yield Static("▲ more", id="menu-up", classes="menu-cue")
             yield OptionList(*opts, id="menu-list")
+            yield Static("▼ more", id="menu-down", classes="menu-cue")
             if why:
                 foot = Text(no_wrap=True, overflow="ellipsis")
                 for i, (r, labels) in enumerate(why.items()):
@@ -234,8 +316,15 @@ class MenuScreen(ModalScreen[str | None]):
         box.styles.offset = (x, layout.MENUBAR_H)
         ol = self.query_one(OptionList)
         ol.styles.width = self.inner_width + (layout.SCROLLBAR_W if len(self.items) > layout.MENU_MAX_H else 0)   # exact: rows never wrap or overrun
-        for why in self.query("#menu-why"):
+        for why in self.query("#menu-why, .menu-cue"):
             why.styles.width = ol.styles.width
+        # rows left for the list: the screen less the menu bar, the box border, the two cues and the footer lines
+        foot = sum(1 for _ in self.query("#menu-why")) and len(str(self.query_one("#menu-why", Static).render()).splitlines())
+        room = max(3, int(getattr(self.app.size, "height", 0) or 40) - layout.MENUBAR_H - 2 - foot)
+        if ol.option_count > room:
+            ol.styles.max_height = room - 4  # both cue rows and the box border stay on screen
+            self.watch(ol, "scroll_y", self._cues, init=False)
+            self.call_after_refresh(self._cues)
         ol.focus()
         for i in range(ol.option_count):
             if not ol.get_option_at_index(i).disabled:
@@ -243,6 +332,36 @@ class MenuScreen(ModalScreen[str | None]):
                 break
         self.bar.open_index = self.index
         self.bar.refresh()
+        self.call_after_refresh(self.fit_veil)
+
+    def fit_veil(self, _value: object = None) -> None:
+        """1.1.11: size the opaque patch to the box, its shadow and a one-cell margin (never the whole width)."""
+        try:
+            veil = self.query_one(MenuVeil)
+            box = self.query_one("#dropdown").region
+        except Exception:
+            return
+        if not box.area:
+            return
+        width, height = self.app.size
+        left = max(0, box.x - 1)
+        right = min(width, box.right + 2)         # the box, the shadow column, one margin cell
+        top = box.y
+        bottom = min(height, box.bottom + 2)      # the box, the shadow row, one margin row
+        veil.box = box
+        veil.styles.offset = (left, top)
+        veil.styles.width = max(1, right - left)
+        veil.styles.height = max(1, bottom - top)
+        veil.refresh()
+
+    def on_resize(self, _event: events.Resize) -> None:
+        self.call_after_refresh(self.fit_veil)
+
+    def _cues(self, _value: object = None) -> None:
+        ol = self.query_one(OptionList)
+        self.query_one("#menu-up").set_class(ol.scroll_y > 0, "-on")
+        self.query_one("#menu-down").set_class(ol.scroll_y < ol.max_scroll_y, "-on")
+        self.call_after_refresh(self.fit_veil)
 
     def on_unmount(self) -> None:
         if self.bar.open_index == self.index:
@@ -258,8 +377,8 @@ class MenuScreen(ModalScreen[str | None]):
     def on_click(self, event: events.Click) -> None:
         # clicks on the drop-down are handled by the OptionList; anything else closes or switches
         widget = event.widget
-        if widget is not None and widget is not self:
-            return
+        if widget is not None and widget is not self and not isinstance(widget, MenuVeil):
+            return  # 1.1.10: a click on the patch counts as outside the box
         if event.screen_y == 0:
             i = self.bar.index_at(event.screen_x)
             if i is not None and i != self.index:

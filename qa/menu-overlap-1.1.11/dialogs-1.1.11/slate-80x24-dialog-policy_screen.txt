@@ -1,0 +1,25 @@
+SSHush 1.1.11 slate 80x24 dialog policy_screen (PolicyScreen)
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+  ╭─────────────────────────────────────────────────────────────────────────╮   
+  │ Discover and policy: numbered prefixes, exact or pinned approval, check │   
+  │ Pick an action, Preview, type the APPROVE line, Approve. Back or Esc    │   
+  │ returns.                                                                │   
+  │ Approved prefixes (addresses outside them are DENIED):                  │   
+  │   (none yet: action Discover, then Approve a prefix)                    │   
+  │ Action         Discover (numbered prefixes)                          ▼  │   
+  │                                                                         │   
+  │ Approval       type the APPROVE line from the preview                   │   
+  │                                                                         │   
+  │  Preview   Approve   Back                                               │   
+  ╰─────────────────────────────────────────────────────────────────────────╯   
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                

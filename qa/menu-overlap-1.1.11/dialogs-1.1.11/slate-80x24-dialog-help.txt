@@ -1,0 +1,25 @@
+SSHush 1.1.11 slate 80x24 dialog help (HelpModal)
+                                                                                
+                                                                                
+                                                                                
+  ╭──────────────────────────────────────────────────────────────────────────╮  
+  │ Help                                                                     │  
+  │ SSHush 1.1.11. Esc or Close returns.                                     │  
+  │ F10 or alt+letter opens the menu. Arrows move. Enter runs. Esc closes    │  
+  │ the menu.                                                                │  
+  │ n new device   e edit   x remove   t next theme   T theme list           │  
+  │ 1 inventory  2 topology  3 enrollment  4 keys  5 jobs  6 settings        │  
+  │ r refresh   b sidebar   q quits the app                                  │  
+  │ Inside a dialog, q is typed text. Esc or Close returns to the same       │  
+  │ tab.                                                                     │  
+  │ Network, Discover interfaces lists this machine. It does not change      │  
+  │ the current tab.                                                         │  
+  │ Topology is a 2D plan or a text list. [ ] select. Arrows pan. The        │  
+  │ click target is the drawn label.                                         │  
+  │ A protected key needs the same passphrase twice. Generate without a      │  
+  │ passphrase is a separate button.                                         │  
+  │  Close                                                                   │  
+  ╰──────────────────────────────────────────────────────────────────────────╯  
+                                                                                
+                                                                                
+                                                                                

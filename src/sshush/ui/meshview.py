@@ -49,7 +49,7 @@ class MeshView(Widget, can_focus=True):
         self._detail = Static("No node selected.", id="mesh-detail")
         self._drawn = (80, 16)
 
-    def compose(self):
+    def compose(self) -> Any:
         yield self._canvas
         yield self._detail
 
@@ -67,7 +67,7 @@ class MeshView(Widget, can_focus=True):
         self.mode = mode
         self._draw()
 
-    def on_resize(self, event) -> None:
+    def on_resize(self, event: Any) -> None:
         del event
         self._draw()
 
@@ -77,7 +77,7 @@ class MeshView(Widget, can_focus=True):
             return
         if self.mode == "text":
             return
-        if event.screen_offset not in self._canvas.content_region:
+        if not self._canvas.content_region.contains_point(event.screen_offset):
             return
         origin = self._canvas.content_region.offset
         x = event.screen_x - origin.x
@@ -124,7 +124,7 @@ class MeshView(Widget, can_focus=True):
     def _grid(self) -> tuple[int, int]:
         return max(20, self._canvas.size.width or self.size.width or 80), max(8, self._canvas.size.height or 16)
 
-    def _camera(self):
+    def _camera(self) -> Any:
         return self.cam3 if self.mode == "3d" else self.cam2
 
     EMPTY = (

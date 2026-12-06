@@ -232,6 +232,32 @@ def apply_plan(state_root: Path, plan: ChangePlan, approved_payload: dict[str, A
     return {"id": change_id, "files": len(entries)}
 
 
+def record_empty_change(state_root: Path, plan: ChangePlan, approved_payload: dict[str, Any]) -> dict[str, Any]:
+    """Record an approved change that edits no local file (for example a remote-only migration), so it is
+    listed by `undo list` and can be undone. ``apply_plan`` is unchanged and still refuses nothing new."""
+    if plan.effective:
+        raise ValidationError("this plan changes local files; use apply_plan")
+    if plan.payload()["plan_sha256"] != approved_payload.get("plan_sha256"):
+        raise SSHushError("plan_drift", "files changed after the preview; the approval no longer matches")
+    change_id = new_change_id()
+    folder = undo_root(state_root) / change_id
+    folder.mkdir(mode=0o700)
+    write_json(
+        folder / "manifest.json",
+        {
+            "id": change_id,
+            "kind": plan.kind,
+            "title": plan.title,
+            "created_at": now_iso(),
+            "entries": [],
+            "created_dirs": [],
+            "undone": False,
+            "complete": True,
+        },
+    )
+    return {"id": change_id, "files": 0}
+
+
 def list_changes(state_root: Path) -> list[dict[str, Any]]:
     root = undo_root(state_root)
     rows = []
@@ -249,7 +275,10 @@ def load_change(state_root: Path, change_id: str) -> dict[str, Any]:
     manifest = undo_root(state_root) / change_id / "manifest.json"
     if not manifest.exists():
         raise ValidationError(f"no change {change_id}; see `sshush undo list`")
-    return read_json(manifest, {})
+    record = read_json(manifest, {})
+    if not isinstance(record, dict):
+        raise SSHushError("state_corrupt", f"{manifest.name} is not a change manifest")
+    return record
 
 
 def undo_preview(state_root: Path, change_id: str) -> tuple[dict[str, Any], str, list[str]]:
@@ -295,4 +324,9 @@ def apply_undo(state_root: Path, change_id: str) -> dict[str, Any]:
     record["undone"] = True
     record["undone_at"] = now_iso()
     write_json(folder / "manifest.json", record)
+    remote = folder / "ops-act-remote.json"
+    if remote.exists():
+        from sshush.mesh.opsact import restore_remote
+
+        restore_remote(state_root, read_json(remote, {}))
     return {"id": change_id, "restored": len(record.get("entries", [])), "payload": payload}

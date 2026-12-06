@@ -317,7 +317,8 @@ def member(mesh: dict[str, Any], name: str) -> dict[str, Any]:
     entry = mesh["devices"].get(name)
     if entry is None:
         raise ValidationError(f"{name} is not in this mesh; run `sshush mesh seed --this <name>` first")
-    return entry
+    found: dict[str, Any] = entry
+    return found
 
 
 def require_this(mesh: dict[str, Any]) -> str:

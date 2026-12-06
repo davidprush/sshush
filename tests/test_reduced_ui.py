@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from textual.color import Color
 from textual.widgets import Input
 
 from sshush.meshgraph import Camera2D, build_mesh, pick, render_2d
@@ -11,6 +12,20 @@ from sshush.ui.app import SSHushApp
 
 PANES = ("tab-inventory", "tab-topology", "tab-enroll", "tab-keys", "tab-jobs", "tab-settings")
 FORBIDDEN = ("3D projection", "Workflows", "Homebrew", "File sync", "Metrics", "Start service")
+
+
+def _assert_opaque_backdrop(app, where: str) -> None:
+    """1.1.6 design (1.1.10 test): a dialog sits on a fully opaque theme-$background backdrop, nothing of the workspace
+    shows anywhere around the dialog box, and the workspace screen is still mounted beneath it."""
+    bg = app.screen.styles.background
+    assert bg.a == 1, (where, bg)
+    assert bg.hex.lower() == Color.parse(app.current_theme.background).hex.lower(), (where, bg)
+    box = app.screen.query_one(".dialog").region
+    for y, strip in enumerate(app.screen._compositor.render_strips()):
+        row = "".join(seg.text for seg in strip)
+        outside = "".join(ch for x, ch in enumerate(row) if not (box.x <= x < box.right and box.y <= y < box.bottom))
+        assert not outside.strip(), (where, y, row)
+    assert len(app.screen_stack) >= 2 and app.screen_stack[-2].query_one("#main-tabs") is not None, where
 
 
 def _inside(app) -> None:
@@ -60,7 +75,7 @@ async def test_menus_from_every_pane_and_discover_stays_put(tmp_path):
         assert "Source" in body or "failed" in body.lower() or "No interfaces" in body
         shot = pilot.app.export_screenshot()
         assert "Discover" in shot
-        assert "Keys" in shot or "Inventory" in shot
+        _assert_opaque_backdrop(pilot.app, "discover over tab-keys")  # 1.1.6: the Keys pane no longer shows through
         await pilot.press("escape")
         await pilot.pause()
         assert pilot.app.screen.__class__.__name__ != "DiscoverDialog"
@@ -84,7 +99,7 @@ async def test_retained_controls_stay_inside_the_terminal(tmp_path, size):
         assert "Save" in str(pilot.app.screen.query_one("#dev-save").render())
         shot = pilot.app.export_screenshot()
         assert "Save" in shot
-        assert "Inventory" in shot or "Devices" in shot
+        _assert_opaque_backdrop(pilot.app, f"device form {size}")  # 1.1.6: the Inventory no longer shows through
         await pilot.press("escape")
         await pilot.pause()
         pilot.app.action_discover_dialog()

@@ -189,6 +189,48 @@ def _keys(backend: Any, v: dict[str, str]) -> Plan:
     return _gated(backend, payload, text, after, check)
 
 
+def _ops_keys(backend: Any, v: dict[str, str]) -> Plan:
+    """1.1.0: the TUI side of `sshush mesh ops-keys` (same preview and typed approval)."""
+    this = fleet.require_this(fleet.load_mesh(backend.paths.root))
+    create = meshplan.missing_ops_purposes(backend)
+    if not create:
+        return Plan("ops-read, ops-act and ops-models already exist. Existing keys are never replaced.", None,
+                    lambda _t, _p: "Nothing to change.", blocked=True)
+    payload = {"action": "key.create", "purposes": create, "this": this}
+    text = meshplan.ops_keys_text(create)
+
+    def after(_pp: str | None) -> str:
+        out = []
+        for purpose in create:
+            try:
+                record = backend.generate_key(purpose, f"sshush-{this}-{purpose}", passphrase=None, confirm_empty=True)
+                out.append(f"created {purpose} {record['fingerprint']} passphrase=no")
+            except SSHushError as exc:
+                out.append(f"FAILED {purpose}: {exc.message}")
+        return "\n".join(out)
+
+    return _gated(backend, payload, text, after)
+
+
+def _ops_act(backend: Any, v: dict[str, str]) -> Plan:
+    """1.1.1: the TUI side of `sshush mesh ops-act` (same preview and typed approval)."""
+    from sshush.mesh import opsact
+
+    _need(v, "to", "command")
+    payload, text, plan, _phrase, already = opsact.preview(
+        backend, v["to"].lower(), v["command"].strip(), via=v.get("via") or "lan",
+        bootstrap_key=v.get("bootstrap") or "",
+    )
+    if already:
+        return Plan(text, None, lambda _t, _p: "Already set. Nothing to change.", blocked=True)
+
+    def run(typed: str, passphrase: str | None) -> str:
+        change_id = opsact.apply(backend, payload, text, plan, typed, passphrase=passphrase)
+        return f"ops-act applied. Undo: sshush undo apply {change_id}"
+
+    return Plan(text, confirmation_for(payload), run)
+
+
 def _rekey(backend: Any, v: dict[str, str]) -> Plan:
     from sshush.mesh import rekey
 
@@ -344,6 +386,11 @@ MESH_OPS = [
     Op("seed", "Seed the fleet", _seed, [Fld("this", "This Mac", "its name in the fleet file, e.g. host-a")]),
     Op("keys", "Create mesh keys", _keys, [Fld("admin_free", "No passphrase", "mesh-admin passphrase-free? yes/no", "no")],
        passphrase="new"),
+    Op("ops-keys", "Create Ops Centre keys (optional)", _ops_keys),
+    Op("ops-act", "Set the ops-act forced command", _ops_act,
+       [Fld("to", "To Mac", "host-b"), Fld("command", "Command", "act-gate or act", "act-gate"),
+        Fld("via", "Via", "lan or tb", "lan"), Fld("bootstrap", "Bootstrap key", "optional existing key for a first install")],
+       passphrase="one"),
     Op("rekey", "Rekey a mesh key", _rekey, [Fld("purpose", "Purpose", "mesh-admin, mesh-sync or mesh-tasks", "mesh-admin"),
                                              Fld("free", "No passphrase", "yes/no", "no")], passphrase="new"),
     Op("rekey-undo", "Undo a rekey", _rekey_undo, [Fld("rekey", "Rekey id", "rk_...")]),
@@ -785,6 +832,8 @@ PARITY: dict[str, tuple[str, str]] = {
     "mesh fleet --install": ("MeshScreen", "fleet-install"), "mesh fleet --save-state": ("MeshScreen", "fleet-save"),
     "mesh seed": ("MeshScreen", "seed"), "mesh unseed": ("MeshScreen", "unseed"),
     "mesh show": ("MeshScreen", "show"), "mesh keys": ("MeshScreen", "keys"),
+    "mesh ops-keys": ("MeshScreen", "ops-keys"),
+    "mesh ops-act": ("MeshScreen", "ops-act"),
     "mesh rekey": ("MeshScreen", "rekey"), "mesh rekey --undo": ("MeshScreen", "rekey-undo"),
     "mesh rekey --list": ("MeshScreen", "rekey-list"), "mesh hostkey": ("MeshScreen", "hostkey"),
     "mesh pin": ("MeshScreen", "pin-paste"), "mesh pin --hostkeys": ("MeshScreen", "pin"),
@@ -825,7 +874,7 @@ class ToolScreen(SSHushModal):
     ToolScreen #t06-scroll { height: 1fr; max-height: 100%; min-height: 3; }
     ToolScreen #t06-fields { height: auto; }
     ToolScreen #t06-overview, ToolScreen #t06-preview { height: auto; width: 100%; }
-    ToolScreen #t06-status { height: auto; max-height: 3; width: 100%; color: $warning; }
+    ToolScreen #t06-status { height: auto; max-height: 3; width: 100%; color: $label-warning; }
     ToolScreen .t06-multi { height: 6; width: 1fr; }
     ToolScreen .row.labelled.t06-field { height: auto; }
     """
@@ -1076,19 +1125,36 @@ SCREEN_OPS.update({"MeshScreen": MESH_OPS, "SyncScreen": SYNC_OPS, "TasksScreen"
                    "GitHubScreen": GITHUB_OPS, "ChangesScreen": CHANGE_OPS, "PolicyScreen": POLICY_OPS})
 
 
-def copy_to_clipboard(app: Any, text: str) -> None:
-    """Copy public text (a HOSTKEY line): OSC 52 for terminals that support it,
-    plus pbcopy on macOS, because Terminal.app ignores OSC 52."""
+def copy_public_text(text: str) -> bool:
+    """Copy public text only: pbcopy on macOS first, else OSC 52 written to /dev/tty
+    (never stdout). Returns True if either path worked."""
+    import base64
     import shutil
     import subprocess
 
+    tool = shutil.which("pbcopy")
+    if tool:
+        try:
+            result = subprocess.run([tool], input=text.encode("utf-8"), timeout=5, check=False)
+            if result.returncode == 0:
+                return True
+        except (OSError, subprocess.SubprocessError):
+            pass
+    try:
+        with open("/dev/tty", "w", encoding="ascii") as tty:
+            payload = base64.b64encode(text.encode("utf-8")).decode("ascii")
+            tty.write(f"]52;c;{payload}")
+            tty.flush()
+        return True
+    except OSError:
+        return False
+
+
+def copy_to_clipboard(app: Any, text: str) -> None:
+    """Copy public text (a HOSTKEY line): OSC 52 for terminals that support it,
+    plus pbcopy on macOS, because Terminal.app ignores OSC 52."""
     try:
         app.copy_to_clipboard(text)
     except Exception:
         pass
-    tool = shutil.which("pbcopy")
-    if tool:
-        try:
-            subprocess.run([tool], input=text.encode("utf-8"), timeout=5, check=False)
-        except (OSError, subprocess.SubprocessError):
-            pass
+    copy_public_text(text)

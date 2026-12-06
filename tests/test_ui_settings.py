@@ -115,8 +115,9 @@ async def test_mouse_tab_and_sidebar_choice_survive_restart(tmp_path):
         await pilot.pause()
         assert pilot.app.query_one("#sidebar").display is True
         assert json.loads(state.joinpath("settings.json").read_text())["sidebar_hidden"] is False
-        note = str(pilot.app.query_one("#sidebar-note").render())
-        assert "Narrow" in note
+        # 1.1.4 (V3): a narrow screen stacks the Hosts pane, so the "Narrow" note is no longer shown
+        assert pilot.app.query_one("#sidebar-note").display is False
+        assert pilot.app.query_one("#body").has_class("stacked")
         pilot.app.action_toggle_sidebar()
         await pilot.pause()
     hidden = SSHushApp(state, demo=True)
@@ -147,6 +148,8 @@ async def test_compact_workflow_and_key_form_show_their_labels(tmp_path):
         rows = {name: [index for index, line in enumerate(canvas.splitlines()) if name in line] for name in ("demo-this", "demo-cabin", "demo-studio")}
         assert all(rows.values())
         assert len({item[0] for item in rows.values()}) == 3
+        for _ in range(3):  # 1.1.5: let the Hosts list settle after the theme change on a loaded machine
+            await pilot.pause()
         names = [str(item.render()) for item in pilot.app.query("#device-list Label")]
         shown = " ".join(names)
         assert "demo-cabin" in shown and "UNTESTED" in shown

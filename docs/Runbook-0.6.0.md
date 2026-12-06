@@ -1,5 +1,8 @@
 # SSHush 0.6.0 Runbook (zsh)
 
+> Addresses here are documentation placeholders (`192.0.2.x`, `198.51.100.x`, RFC 5737). Use the bridge0 addresses
+> `sshush policy discover` lists on your own Macs.
+
 ## Only you can do these
 
 These four steps need your hands or your accounts, so SSHush and Grok Bot never do them. Each one has a check. The step numbers below show where each fits in the full setup.
@@ -78,7 +81,7 @@ The wheel is on Host-R in a shared folder, which any account can read.
 
 ```zsh
 mkdir -p ~/Downloads/SSHush-0.6.0
-scp host-r.local:/path/to/sshush-0.6.0-py3-none-any.whl ~/Downloads/SSHush-0.6.0/
+scp host-r:/path/to/sshush-0.6.0-py3-none-any.whl ~/Downloads/SSHush-0.6.0/
 pipx install --force ~/Downloads/SSHush-0.6.0/sshush-0.6.0-py3-none-any.whl
 ```
 
@@ -90,13 +93,13 @@ sshush capabilities | head -5
 ```
 
 Notes:
-- **Use `host-r.local`, not `192.0.2.92`.** The `host-r.local` alias in your `~/.ssh/config` carries your user and key for Host-R. Plain `scp 192.0.2.92:...` gets `Permission denied (publickey)` because that alias does not apply to the bare address. (After step 6, SSHush's own `host-r` host alias exists too, but it is for SSHush's mesh keys, so keep using `host-r.local` here.)
+- **Use the `host-r` alias, not `192.0.2.92`.** The `host-r` alias in your `~/.ssh/config` carries your user and key for Host-R. Plain `scp 192.0.2.92:...` gets `Permission denied (publickey)` because that alias does not apply to the bare address. (After step 6, SSHush's own mesh alias for Host-R exists too, but it is for SSHush's mesh keys, so keep using your own alias here.)
 - **pipx and the interpreter.** `pipx install --force` ignores `--python` (pipx 1.18 prints "pipx ignores --python when you pass --force"), so it is left out. With `--force`, pipx picks an interpreter that satisfies SSHush's `requires-python` (3.11 to 3.13); with Homebrew's default 3.15 that is python3.13. If the check above shows anything else, run once: `pipx reinstall --python python3.13 sshush` (it reinstalls the same wheel with that interpreter). Verified on Host-R with pipx 1.18.11.
 - Your existing inventory, keys and state carry over unchanged.
 
 ## 3. Seed the mesh and approve the subnets (each Mac)
 
-macOS reports the Thunderbolt Bridge as **bridge0 169.254.0.0/16**, not /24. On Host-A (en2) and Host-C (en3), a second adapter also holds 169.254.0.0/16. Because of that, approving bridge0 169.254.0.0/16 alone gets `route_conflict` there. Since 0.6.0rc3 you also approve a **route-pinned** range: **bridge0 169.254.77.0/24**. SSHush then allows a Thunderbolt address only when macOS's own `route -n get <ip>` sends it through bridge0, and it keeps denying the address when the route goes anywhere else.
+macOS reports the Thunderbolt Bridge as **bridge0 169.254.0.0/16**, not /24. On Host-A (en2) and Host-C (en3), a second adapter also holds 169.254.0.0/16. Because of that, approving bridge0 169.254.0.0/16 alone gets `route_conflict` there. Since 0.6.0rc3 you also approve a **route-pinned** range: **bridge0 198.51.100.0/24**. SSHush then allows a Thunderbolt address only when macOS's own `route -n get <ip>` sends it through bridge0, and it keeps denying the address when the route goes anywhere else.
 
 `policy discover` now prints a 0-based index next to every prefix. You can approve by `--index N`, or by name with `--interface NAME --cidr CIDR`. Re-running an approval you already gave changes nothing.
 
@@ -122,12 +125,12 @@ sshush policy enable --interface en0 --cidr 192.0.2.0/24 --confirm "APPROVE en0 
 ```
 Thunderbolt Bridge. First confirm that macOS itself routes the Thunderbolt addresses through bridge0:
 ```zsh
-for ip in 169.254.77.2 169.254.77.3 169.254.77.4; do print -r -- "$ip -> $(route -n get $ip 2>/dev/null | awk '/interface:/{print $2}')"; done
+for ip in 198.51.100.2 198.51.100.3 198.51.100.4; do print -r -- "$ip -> $(route -n get $ip 2>/dev/null | awk '/interface:/{print $2}')"; done
 ```
 Expect `bridge0` for the two other Macs. Your own address shows `lo0`, which is fine. Then approve both entries. The /16 one may already be in place; re-running it does nothing.
 ```zsh
 sshush policy enable --interface bridge0 --cidr 169.254.0.0/16 --confirm "APPROVE bridge0 169.254.0.0/16"
-sshush policy enable --interface bridge0 --cidr 169.254.77.0/24 --confirm "APPROVE PINNED bridge0 169.254.77.0/24"
+sshush policy enable --interface bridge0 --cidr 198.51.100.0/24 --confirm "APPROVE PINNED bridge0 198.51.100.0/24"
 sshush policy show
 ```
 
@@ -135,25 +138,25 @@ sshush policy show
 
 Host-A:
 ```zsh
-sshush policy check 169.254.77.2 169.254.77.3 192.0.2.105 192.0.2.45 192.0.2.92 100.64.0.1 8.8.8.8
+sshush policy check 198.51.100.2 198.51.100.3 192.0.2.105 192.0.2.45 192.0.2.92 100.64.0.1 8.8.8.8
 ```
 Host-B:
 ```zsh
-sshush policy check 169.254.77.3 169.254.77.4 192.0.2.28 192.0.2.45 192.0.2.92 100.64.0.1 8.8.8.8
+sshush policy check 198.51.100.3 198.51.100.4 192.0.2.28 192.0.2.45 192.0.2.92 100.64.0.1 8.8.8.8
 ```
 Host-C:
 ```zsh
-sshush policy check 169.254.77.2 169.254.77.4 192.0.2.28 192.0.2.105 192.0.2.92 100.64.0.1 8.8.8.8
+sshush policy check 198.51.100.2 198.51.100.4 192.0.2.28 192.0.2.105 192.0.2.92 100.64.0.1 8.8.8.8
 ```
 Expected:
-- The two other Macs' 169.254.77.x addresses show **ALLOWED (route-pinned prefix; the OS routes this address via bridge0)**.
+- The two other Macs' 198.51.100.x addresses show **ALLOWED (route-pinned prefix; the OS routes this address via bridge0)**.
 - The 192.0.2.x addresses show **ALLOWED**.
 - 100.64.0.1 (Tailscale is deferred) and 8.8.8.8 show **DENIED**.
 - If you check this Mac's own Thunderbolt address, it shows DENIED ("this machine's own address"). That is correct.
 
 Then run `sshush mesh show`.
 
-### 3c. Only if a check says `route_mismatch: the OS routes 169.254.77.x via enN`
+### 3c. Only if a check says `route_mismatch: the OS routes 198.51.100.x via enN`
 
 This means macOS really does send that address out the other adapter, so SSHush is right to refuse it. Find which adapter it is:
 ```zsh
@@ -170,8 +173,8 @@ It is not a bridge member: bridge members do not get their own address. It is mo
    Alternatively, add that port to the Thunderbolt Bridge: System Settings > Network > ... > Manage Virtual Interfaces > Thunderbolt Bridge.
 2. **Static host routes to bridge0.** These are lost on reboot or when bridge0 goes down, so re-run them after each boot:
    ```zsh
-   for ip in 169.254.77.2 169.254.77.3 169.254.77.4; do route -n get $ip 2>/dev/null | grep -q 'interface: lo0' || sudo route -n add -host $ip -interface bridge0; done
-   # remove: for ip in 169.254.77.2 169.254.77.3 169.254.77.4; do sudo route -n delete -host $ip; done
+   for ip in 198.51.100.2 198.51.100.3 198.51.100.4; do route -n get $ip 2>/dev/null | grep -q 'interface: lo0' || sudo route -n add -host $ip -interface bridge0; done
+   # remove: for ip in 198.51.100.2 198.51.100.3 198.51.100.4; do sudo route -n delete -host $ip; done
    ```
 
 After either fix, re-run the route loop in 3a and the check in 3b.
@@ -240,7 +243,7 @@ Check:
 ```zsh
 ssh -G host-b | grep -E '^(hostname|identityfile|userknownhostsfile|stricthostkeychecking)'
 # expect hostname 192.0.2.105, an identityfile under ~/.local/share/sshush/keys, stricthostkeychecking true
-ssh -G host-b-tb | grep '^hostname'    # expect 169.254.77.2
+ssh -G host-b-tb | grep '^hostname'    # expect 198.51.100.2
 ```
 (Run the check for the other Macs too: `host-a`, `host-c`, `host-r`.)
 
@@ -359,7 +362,7 @@ Start it with `sshush tui`. Every step above that runs an `sshush` command can a
 | --- | --- |
 | 1. Tools | Not in the TUI: Homebrew installs happen before SSHush exists. |
 | 2. Install | Not in the TUI: you install the TUI itself here. |
-| 3. Seed and subnets | Mesh (m) > Show the fleet, Install a fleet file, Save this state's fleet to fleet.json, Seed the fleet. Network > Discover and policy (p): Discover (numbered prefixes), Approve a prefix (No. for an exact prefix, or Interface + CIDR; a narrower range such as bridge0 169.254.77.0/24 asks for `APPROVE PINNED bridge0 169.254.77.0/24`), Check addresses (ALLOWED/DENIED with the reason), Revoke a prefix (undo). The older Network > Discover interfaces also accepts a typed `APPROVE PINNED <iface> <cidr>` line. |
+| 3. Seed and subnets | Mesh (m) > Show the fleet, Install a fleet file, Save this state's fleet to fleet.json, Seed the fleet. Network > Discover and policy (p): Discover (numbered prefixes), Approve a prefix (No. for an exact prefix, or Interface + CIDR; a narrower range such as bridge0 198.51.100.0/24 asks for `APPROVE PINNED bridge0 198.51.100.0/24`), Check addresses (ALLOWED/DENIED with the reason), Revoke a prefix (undo). The older Network > Discover interfaces also accepts a typed `APPROVE PINNED <iface> <cidr>` line. |
 | 4. Mesh keys | Mesh (m) > Create mesh keys (set No passphrase to yes for a passphrase-free mesh-admin), Rekey a mesh key, Undo a rekey, List rekeys. Show members, pins, keys shows has_passphrase. |
 | 5. Host keys | Mesh (m) > Show and copy this Mac's HOSTKEY line (Run copies it), then Pin host keys from pasted lines (paste all four lines into the box), or Pin host keys from a file. |
 | 6. Client fragment | Mesh (m) > Write the client fragment. The preview and the result show the exact Include line and whether `~/.ssh/config` has it yet; you add it by hand. |

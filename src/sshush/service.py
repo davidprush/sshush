@@ -121,8 +121,18 @@ def pid_is_our_service(pid: int) -> bool:
 
 
 def _alive(pid: int) -> bool:
+    """True while ``pid`` runs. 1.1.5 (D8): a service this process started and that has exited is reaped first, so
+    a zombie (which still answers kill 0, but whose command line is gone) counts as stopped."""
     if pid <= 0:
         return False
+    try:
+        done, _status = os.waitpid(pid, os.WNOHANG)
+        if done == pid:
+            return False
+    except ChildProcessError:
+        pass
+    except OSError:
+        pass
     try:
         os.kill(pid, 0)
     except OSError:
@@ -441,7 +451,24 @@ def stop_service(paths: StatePaths, *, wait: float = 5) -> dict[str, Any]:
     if pid is None:
         paths.socket_path.unlink(missing_ok=True)
         return {"stopped": True, "signalled": False}
+    # 1.1.5 (D8): the shutdown request usually ends the service at once; wait for that before asking whose pid it is,
+    # so a service that has just exited is reported as stopped rather than "not this service".
+    deadline = time.monotonic() + wait
+    while time.monotonic() < deadline and _alive(pid):
+        if pid_is_our_service(pid):
+            break
+        time.sleep(0.1)
+    if not _alive(pid):
+        paths.socket_path.unlink(missing_ok=True)
+        return {"stopped": True, "signalled": False}
     if not pid_is_our_service(pid):
+        # it may be exiting right now (its command line goes before the process does): give it a moment
+        settle = time.monotonic() + 2
+        while time.monotonic() < settle and _alive(pid):
+            time.sleep(0.05)
+        if not _alive(pid):
+            paths.socket_path.unlink(missing_ok=True)
+            return {"stopped": True, "signalled": False}
         return {
             "stopped": False,
             "signalled": False,

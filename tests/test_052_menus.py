@@ -11,6 +11,7 @@ import pytest
 from textual.widgets import OptionList
 
 from sshush.ui.app import SSHushApp
+from sshush.ui.dlayout import state_label
 from sshush.ui.menubar import MenuBar
 from tests.test_rc3_acceptance import _settle
 from tests.test_rc7_fresh_state import fresh  # noqa: F401
@@ -209,7 +210,9 @@ async def test_about_text_is_production(fresh, size):  # noqa: F811
         await _settle(pilot)
         assert app.query_one("#main-tabs").active == "tab-settings"
         about = str(app.query_one("#about-stages", Static).render())
-        assert f"SSHush {__import__('sshush').__version__}" in about and f"State: {app.backend.paths.root}" in about
+        # 1.1.6: Settings uses the same friendly state_label as the status bar, never a raw temp path
+        assert f"SSHush {__import__('sshush').__version__}" in about
+        assert f"State: {state_label(app.backend.paths.root, demo=bool(app.backend.demo))}" in about
         assert "Respects NO_COLOR." in about and "github.com/davidprush/sshush" in about
         for gone in ("core release", "Manual-optional", "agent team", "LLM", "not in this release"):
             assert gone not in about

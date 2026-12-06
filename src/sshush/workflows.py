@@ -684,7 +684,7 @@ class WorkflowEngine:
                 "UPDATE wf_runs SET lease_until=? WHERE id=? AND owner_token=? AND status='running'",
                 (lease, run_id, owner),
             )
-        return cur.rowcount == 1
+        return bool(cur.rowcount == 1)
 
     def _control(self, run_id: str) -> str:
         with connect(self.path) as conn:
@@ -701,7 +701,7 @@ class WorkflowEngine:
                    )""",
                 (status, _iso(self.now()), run_id, step_key, run_id, owner),
             )
-        return cur.rowcount == 1
+        return bool(cur.rowcount == 1)
 
     def _mark_wait(
         self, run_id: str, step_key: str, owner: str, status: str, code: str, message: str
