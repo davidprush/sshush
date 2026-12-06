@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -174,6 +175,10 @@ def test_sync_assignment_run_backup_and_revert(tmp_path, monkeypatch):
         first_state = {p.name: p.read_text() for p in dst.iterdir() if p.is_file()}
         (src / "a.txt").write_text("two\n")
         (src / "new.txt").write_text("new\n")
+        # rsync -a (no --checksum) skips a same-size file when mtime is unchanged;
+        # Linux runners often have one-second mtime resolution.
+        later = time.time() + 2
+        os.utime(src / "a.txt", (later, later))
         preview2 = syncjobs.run_preview(backend, "docs", "host-b")
         job2 = backend.run_foreground(preview2, preview2.confirmation)
         assert job2["status"] == "succeeded", job2
