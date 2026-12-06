@@ -12,7 +12,7 @@ jobs:
         os: [ubuntu-latest, macos-latest]
         python: ["3.11", "3.12", "3.13"]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,7 +27,7 @@ jobs:
       - run: python -m pip install -c constraints.txt -e ".[dev]"
       - run: python -m ruff check src tests tools
       - run: python -m mypy src/sshush
-      - run: python -m pytest -q --timeout=120 -n auto --dist loadfile
+      - run: python -m pytest -q --timeout=120 -n auto --dist loadfile --durations=20
       - name: Package and entry-point smoke
         run: |
           python -m build -o "$RUNNER_TEMP/dist"
