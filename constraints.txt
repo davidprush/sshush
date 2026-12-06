@@ -1,0 +1,9 @@
+# Versions used for the 0.5.0rc2 candidate on Python 3.12.
+# pyproject.toml keeps ranges. These pins are applied with pip -c.
+textual==8.2.8
+rich==14.3.4
+pytest==8.4.2
+pytest-asyncio==0.26.0
+ruff==0.17.4
+mypy==1.20.2
+build==1.6.1

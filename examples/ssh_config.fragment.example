@@ -1,0 +1,20 @@
+# Example of a fragment SSHush writes under its own state directory.
+# It is not installed over ~/.ssh/config. Include it yourself only if you mean to.
+Host sshush-dev_example
+  HostName 192.0.2.10
+  Port 22
+  User alice
+  IdentityFile /Users/YOURNAME/.local/share/sshush/keys/mesh/key_example
+  IdentitiesOnly yes
+  IdentityAgent none
+  ForwardAgent no
+  ProxyJump none
+  ProxyCommand none
+  UserKnownHostsFile /Users/YOURNAME/.local/share/sshush/known_hosts
+  GlobalKnownHostsFile /dev/null
+  StrictHostKeyChecking yes
+  UpdateHostKeys no
+  CanonicalizeHostname no
+  ClearAllForwardings yes
+  BatchMode yes
+  ConnectTimeout 8

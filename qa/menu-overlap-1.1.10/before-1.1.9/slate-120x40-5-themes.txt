@@ -1,0 +1,41 @@
+SSHush 1.1.9 slate 120x40 menu Themes: box x=48 y=1 w=24 h=27
+ SSHush 1.1.9   File  Edit  View  Network  Mesh  Themes  Help                                                           
+╭─ Hosts ───────────────────────────────────╮ ╭─╭──────────────────────╮───────────────────────────────────────────────╮
+│ Devices   n  add ·  Enter  select         │ │I│ ◇ HUDdy (default)    │ment Keys Jobs Settings                        │
+│demo-cabin  UNTESTED                       │ │━│ ◆ HUDdy Slate        │━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│
+│demo-dock  UNTESTED                        │ │ │──────────────────────│                                               │
+│demo-loft  UNTESTED                        │ │ │ ◇ Tokyo Night        │93ed3b498e40d7a7                               │
+│demo-pier  UNTESTED                        │ │ │ ◇ Solarized Dark     │                                               │
+│demo-studio  UNTESTED                      │ │ │ ◇ Solarized Light    │                                               │
+│demo-this  UNTESTED                        │ │ │ ◇ Gruvbox            │ot a measured host.                            │
+│ 6 hosts · press n to add                  │ │ │ ◇ Dracula            │                                               │
+│                                           │ │ │ ◇ Monokai            │ess=unpinned hostkey=untrusted pin=-           │
+│                                           │ │ │ ◇ Tomorrow Night     │xt: Enrollment (3) previews and pins it.       │
+│                                           │ │ │ ◇ Material Dark      │                                               │
+│                                           │ │ │ ◇ GitHub Dark        │                                               │
+│                                           │ │ │ ◇ GitHub Light       │                                               │
+│                                           │ │ │ ◇ Pride              │                                               │
+│                                           │ │ │ ◇ Lux Marble         │                                               │
+│                                           │ │ │ ◇ Koi                │                                               │
+│                                           │ │ │ ◇ Starship           │                                               │
+│                                           │ │ │ ◇ Powerlevel10k      │                                               │
+│                                           │ │ │ ◇ Catppuccin Mocha   │                                               │
+│                                           │ │ │ ◇ Catppuccin Latte   │                                               │
+│                                           │ │ │ ◇ Nord               │                                               │
+│                                           │ │ │ ◇ One Dark           │                                               │
+│                                           │ │ │ ◇ Rosé Pine          │                                               │
+│                                           │ │ │ ◇ Everforest         │                                               │
+│                                           │ │ │ ◇ Kanagawa           │                                               │
+│                                           │ │ ╰──────────────────────╯                                               │
+│                                           │ │                                                                        │
+│                                           │ │                                                                        │
+│                                           │ │                                                                        │
+│                                           │ │                                                                        │
+│                                           │ │                                                                        │
+│                                           │ │                                                                        │
+╰───────────────────────────────── 6 hosts ─╯ ╰──────────────────────────────────────────────────────────── inventory ─╯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ READY     demo (no network changes)  ·  Inventory  ·  host demo-cabin                                                  
+   log: 0 recent messages · nothing contacts the network until you approve it                                           
+ MODE  demo  HOSTS  6  KEYS  0  LINKS  0/0 verified  THEME  HUDdy Slate  STATE  demo                                    
+ SELECTED  demo-cabin  TAB  Inventory  NET  no contact at startup  SERVICE  not needed  HELP  ? keys  F10 menu          

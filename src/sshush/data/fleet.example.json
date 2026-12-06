@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "user": "you",
+  "members": [
+    {"name": "host-a", "display": "Host-A", "role": "full", "lan": "192.0.2.28", "tb": "169.254.77.4"},
+    {"name": "host-b", "display": "Host-B", "role": "full", "lan": "192.0.2.105", "tb": "169.254.77.2"},
+    {"name": "host-c", "display": "Host-C", "role": "full", "lan": "192.0.2.45", "tb": "169.254.77.3"},
+    {"name": "host-r", "display": "Host-R", "role": "receive-only", "lan": "192.0.2.92", "tb": null},
+    {"name": "host-m", "display": "Host-M", "role": "inventory-only", "lan": "192.0.2.227", "tb": null}
+  ],
+  "approve": [
+    "192.0.2.0/24 on the LAN interface (Wi-Fi or Ethernet)",
+    "bridge0 169.254.0.0/16 (Thunderbolt Bridge, as macOS reports it)",
+    "the route-pinned bridge0 169.254.77.0/24 for 169.254.77.2-.4"
+  ]
+}

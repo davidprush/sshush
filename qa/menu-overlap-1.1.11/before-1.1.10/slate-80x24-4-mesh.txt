@@ -1,0 +1,25 @@
+SSHush 1.1.10 slate 80x24 menu Mesh: box x=43 y=1 w=30 h=9
+ SSHush 1.1.10   File  Edit  View  Network  Mesh  Themes  Help                  
+                                           ╭────────────────────────────╮       
+                                           │   Mesh…                  m │       
+                                           │   Sync assignments…      s │       
+                                           │   Tasks (LaunchAgents)…  l │       
+                                           │   App config…            c │       
+                                           │   GitHub keys…           g │       
+                                           │────────────────────────────│       
+                                           │   Changes and undo…      u │       
+                                           ╰────────────────────────────╯       
+                                                                                
+│  demo-cabin                                                                  │
+│  id dev_63e6ca9c9bac499682309a6d2b228c2b                                     │
+│  origin remote                                                               │
+│  user demo                                                                   │
+│  notes FICTIONAL DEMO. Not a measured host.                                  │
+│  Endpoints                                                                   │
+│    198.51.100.22:22 address=unpinned hostkey=untrusted pin=-                 │
+│  Host key: UNTRUSTED. Next: Enrollment (3) previews and pins it.             │
+│                                                                              │
+│                                                                              │
+╰────────────────────────────────────────────────────────────────── inventory ─╯
+ MODE  demo  HOSTS  6  KEYS  0  LINKS  0/0  THEME  HUDdy Slate  STATE  demo     
+ SELECTED  demo-cabin  TAB  Inventory  SERVICE  off  HELP  ? keys  F10 menu     

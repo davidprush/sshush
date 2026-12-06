@@ -1,0 +1,25 @@
+SSHush 1.1.11 huddy 80x24 menu File: box x=16 y=1 w=22 h=5
+ SSHush 1.1.11   File  Edit  View  Network  Mesh  Themes  Help                  
+╭─ Hosts ────── ╭────────────────────╮  ───────────────────────────────────────╮
+│ Devices   n   │   Refresh        r │                                         │
+│demo-cabin  UN │────────────────────│                                         │
+│demo-dock  UNT │   Quit           q │                                         │
+│demo-loft  UNT ╰────────────────────╯                                       ▂▂│
+│demo-pier  UNT                                                                │
+╰──────────────                         ───────────────────────────── 6 hosts ─╯
+╭─ Selected: demo-cabin ───────────────────────────────────────────────────────╮
+│Inventory Topology Enrollment Keys Jobs Settings                              │
+│━━━━━━━━━╺━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│
+│  demo-cabin                                                                  │
+│  id dev_ce81e7f766ae45db8251baf02098fa19                                     │
+│  origin remote                                                               │
+│  user demo                                                                   │
+│  notes FICTIONAL DEMO. Not a measured host.                                  │
+│  Endpoints                                                                   │
+│    198.51.100.22:22 address=unpinned hostkey=untrusted pin=-                 │
+│  Host key: UNTRUSTED. Next: Enrollment (3) previews and pins it.             │
+│                                                                              │
+│                                                                              │
+╰────────────────────────────────────────────────────────────────── inventory ─╯
+ MODE  demo  HOSTS  6  KEYS  0  LINKS  0/0 verified  THEME  HUDdy  STATE  demo  
+ SELECTED  demo-cabin  TAB  Inventory  SERVICE  off  HELP  ? keys  F10 menu     

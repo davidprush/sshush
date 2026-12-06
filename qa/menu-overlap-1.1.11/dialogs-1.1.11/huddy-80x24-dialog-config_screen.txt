@@ -1,0 +1,25 @@
+SSHush 1.1.11 huddy 80x24 dialog config_screen (ConfigScreen)
+                                                                                
+                                                                                
+  ╭─────────────────────────────────────────────────────────────────────────╮   
+  │ App config sync and shell environment                                   │   
+  │ Support/com.mitchellh.ghostty/config                                    │   
+  │   zsh      ~/.zshrc, ~/.p10k.zsh                                        │   
+  │   git      ~/.gitconfig, ~/.gitignore_global                            │   
+  │   editor   ~/.editorconfig, ~/Library/Application                       │   
+  │ Support/Code/User/settings.json, ~/Library/Application                  │   
+  │ Support/Code/User/keybindings.json, ~/.config/zed/settings.json         │   
+  │   herdr    ~/.config/herdr/config.toml  [path unconfirmed]              │   
+  │ Export folder: /tmp/sshush-qa-snapshots/state/config-export             │   
+  │ Shell environment: restore-path 1.3.0 (check, dry run, apply with       │   
+  │ undo).                                                                  │   
+  │ Action         Export this Mac's config                            ▼    │   
+  │ Only           ghostty, zsh, git, editor, herdr (empty: all)            │   
+  │                                                                         │   
+  │ Approval       type the APPROVE line from the preview                   │   
+  │                                                                         │   
+  │  Preview   Approve   Back                                               │   
+  ╰─────────────────────────────────────────────────────────────────────────╯   
+                                                                                
+                                                                                
+                                                                                

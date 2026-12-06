@@ -1,0 +1,46 @@
+SSHush 1.1.10 slate 160x45 menu View: box x=28 y=1 w=23 h=17
+ SSHush 1.1.10   File  Edit  View  Network  Mesh  Themes  Help                                                                                                  
+                            ╭─────────────────────╮                                                                                                             
+                            │   Inventory       1 │                                                                                                             
+                            │   Topology        2 │                                                                                                             
+                            │ ◆ 2D plan           │                                                                                                             
+                            │ ◇ Text list         │                                                                                                             
+                            │─────────────────────│                                                                                                             
+                            │   Enrollment      3 │                                                                                                             
+                            │   Keys            4 │                                                                                                             
+                            │   Jobs            5 │                                                                                                             
+                            │   Settings        6 │                                                                                                             
+                            │─────────────────────│                                                                                                             
+                            │ ■ Hosts pane      b │                                                                                                             
+                            │ ■ Activity panel  A │                                                                                                             
+                            │─────────────────────│                                                                                                             
+                            │   Next theme      t │                                                                                                             
+                            │   Themes…         T │                                                                                                             
+                            ╰─────────────────────╯                                                                                                             
+                                                                                                                                                                
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+╰──────────────────────────────────────────────── 6 hosts ─╯ ╰───────────────────────────────────────────────────────────────────────────────────── inventory ─╯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ READY     demo (no network changes)  ·  Inventory  ·  host demo-cabin                                                                                          
+   log: 0 recent messages · nothing contacts the network until you approve it                                                                                   
+ MODE  demo  HOSTS  6  KEYS  0  LINKS  0/0 verified  THEME  HUDdy Slate  STATE  demo                                                                            
+ SELECTED  demo-cabin  TAB  Inventory  NET  no contact at startup  SERVICE  not needed  HELP  ? keys  F10 menu                                                  

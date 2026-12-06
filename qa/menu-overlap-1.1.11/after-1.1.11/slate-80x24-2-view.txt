@@ -1,0 +1,25 @@
+SSHush 1.1.11 slate 80x24 menu View: box x=28 y=1 w=23 h=17
+ SSHush 1.1.11   File  Edit  View  Network  Mesh  Themes  Help                  
+╭─ Hosts ────────────────── ╭─────────────────────╮  ──────────────────────────╮
+│ Devices   n  add ·  Enter │   Inventory       1 │                            │
+│demo-cabin  UNTESTED       │   Topology        2 │                            │
+│demo-dock  UNTESTED        │ ◆ 2D plan           │                            │
+│demo-loft  UNTESTED        │ ◇ Text list         │                          ▂▂│
+│demo-pier  UNTESTED        │─────────────────────│                            │
+╰────────────────────────── │   Enrollment      3 │  ──────────────── 6 hosts ─╯
+╭─ Selected: demo-cabin ─── │   Keys            4 │  ──────────────────────────╮
+│Inventory Topology Enrollm │   Jobs            5 │                            │
+│━━━━━━━━━╺━━━━━━━━━━━━━━━━ │   Settings        6 │  ━━━━━━━━━━━━━━━━━━━━━━━━━━│
+│  demo-cabin               │─────────────────────│                            │
+│  id dev_59a9d85476b74ebab │ ■ Hosts pane      b │                            │
+│  origin remote            │ □ Activity panel  A │                            │
+│  user demo                │─────────────────────│                            │
+│  notes FICTIONAL DEMO. No │   Next theme      t │                            │
+│  Endpoints                │   Themes…         T │                            │
+│    198.51.100.22:22 addre ╰─────────────────────╯  ted pin=-                 │
+│  Host key: UNTRUSTED. Nex                           and pins it.             │
+│                                                                              │
+│                                                                              │
+╰────────────────────────────────────────────────────────────────── inventory ─╯
+ MODE  demo  HOSTS  6  KEYS  0  LINKS  0/0  THEME  HUDdy Slate  STATE  demo     
+ SELECTED  demo-cabin  TAB  Inventory  SERVICE  off  HELP  ? keys  F10 menu     

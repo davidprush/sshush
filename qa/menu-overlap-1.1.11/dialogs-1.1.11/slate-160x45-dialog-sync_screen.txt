@@ -1,0 +1,46 @@
+SSHush 1.1.11 slate 160x45 dialog sync_screen (SyncScreen)
+                                                                                                                                                                
+                                                                                                                                                                
+                                                                                                                                                                
+                                                                                                                                                                
+                                                                                                                                                                
+                                                                                                                                                                
+                                                                                                                                                                
+                                                                                                                                                                
+                                                                                                                                                                
+                                                                                                                                                                
+                                                                                                                                                                
+                                                                                                                                                                
+                                ╭──────────────────────────────────────────────────────────────────────────────────────────────╮                                
+                                │ Sync assignments (rsync, Thunderbolt first)                                                  │                                
+                                │ Pick an action, Preview, type the APPROVE line, Approve. Back or Esc returns.                │                                
+                                │ Assignments:                                                                                 │                                
+                                │   (none yet: action Add assignment)                                                          │                                
+                                │ Recent runs:                                                                                 │                                
+                                │   (none yet)                                                                                 │                                
+                                │ Action         Add or change an assignment                                              ▼    │                                
+                                │ Id             projects                                                                      │                                
+                                │ Source Mac     host-a                                                                        │                                
+                                │ Members        host-b,host-c                                                                 │                                
+                                │ Folder         /Users/you/Projects                                                           │                                
+                                │ Remote folder  (same as Folder)                                                              │                                
+                                │ Excludes       node_modules/, .venv/                                                         │                                
+                                │ Mirror deletes no                                                                            │                                
+                                │                                                                                           ▇▇ │                                
+                                │                                                                                              │                                
+                                │ ╭─────────╮ ╭─────────╮ ╭──────╮                                                             │                                
+                                │ │ Preview │ │ Approve │ │ Back │                                                             │                                
+                                │ ╰─────────╯ ╰─────────╯ ╰──────╯                                                             │                                
+                                ╰──────────────────────────────────────────────────────────────────────────────────────────────╯                                
+                                                                                                                                                                
+                                                                                                                                                                
+                                                                                                                                                                
+                                                                                                                                                                
+                                                                                                                                                                
+                                                                                                                                                                
+                                                                                                                                                                
+                                                                                                                                                                
+                                                                                                                                                                
+                                                                                                                                                                
+                                                                                                                                                                
+                                                                                                                                                                

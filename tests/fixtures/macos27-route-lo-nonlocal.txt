@@ -1,0 +1,4 @@
+   route to: 192.0.2.98
+destination: 192.0.2.98
+  interface: lo0
+      flags: <UP,HOST,DONE,STATIC>

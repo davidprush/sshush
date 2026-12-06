@@ -1,0 +1,86 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sshush"
+version = "1.1.11"
+description = "Keyboard-first TUI and CLI for a small SSH mesh of Macs you own: approved subnets, pinned host keys, mesh keys, sync, tasks, app config and GitHub SSH keys, with preview, typed approval and undo."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11,<3.14"
+authors = [{ name = "David P. Rush", email = "davidprush@gmail.com" }]
+keywords = ["ssh", "tui", "textual", "macos", "linux", "mesh", "known_hosts"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: System Administrators",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: System :: Networking",
+  "Topic :: Security",
+]
+dependencies = [
+  "textual>=8.2,<9",
+  "rich>=14,<15",
+  # 1.1.0 (Ops Centre S4): installed from the local S3.2 wheels in dist/ (--no-index --find-links), never PyPI.
+  "ops-core>=0.1.1,<0.2",
+  "huddy-theme==0.2.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/davidprush/sshush"
+Repository = "https://github.com/davidprush/sshush"
+Issues = "https://github.com/davidprush/sshush/issues"
+Changelog = "https://github.com/davidprush/sshush/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3,<9",
+  "pytest-asyncio>=0.24,<1",
+  "pytest-textual-snapshot>=1.0,<2",
+  "ruff>=0.8,<1",
+  "mypy>=1.13,<2",
+  "build>=1.2,<2",
+  "types-jsonschema",
+]
+
+[project.scripts]
+sshush = "sshush.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+sshush = ["py.typed", "data/restore-path.sh", "data/fleet.example.json", "data/ops-app.toml", "data/ops-role.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501", "B008"]
+
+[tool.mypy]
+python_version = "3.11"
+packages = ["sshush"]
+mypy_path = "src"
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true

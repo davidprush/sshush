@@ -1,0 +1,41 @@
+SSHush 1.1.11 huddy 120x40 dialog discover_dialog (DiscoverDialog)
+                                                                                                                        
+                                                                                                                        
+            ╭──────────────────────────────────────────────────────────────────────────────────────────────╮            
+            │ Discover interfaces                                                                          │            
+            │ Pick a prefix, type its APPROVE line, press Approve selected. A pinned range: type APPROVE   │            
+            │ PINNED <iface> <cidr>. Done closes.                                                          │            
+            │ Source darwin-ifconfig. Approved prefixes are marked APPROVED.                               │            
+            │ [0] lo0 127.0.0.0/8 IPv4                                                                     │            
+            │ [1] lo0 ::1/128 IPv6                                                                         │            
+            │ [2] lo0 fe80::/64 IPv6 link-local                                                            │            
+            │ [3] utun0 fe80::/64 IPv6 link-local                                                          │            
+            │ [4] llw0 fe80::/64 IPv6 link-local                                                           │            
+            │ [5] en5 fe80::/64 IPv6 link-local                                                            │            
+            │ [6] en5 192.168.86.0/24 IPv4                                                                 │            
+            │ [7] en5 fd15:1fdf:5327:4d46::/64 IPv6                                                        │            
+            │ [8] utun1 fe80::/64 IPv6 link-local                                                          │            
+            │ [9] utun2 fe80::/64 IPv6 link-local                                                          │            
+            │ [10] utun3 fe80::/64 IPv6 link-local                                                         │            
+            │ [11] utun4 fe80::/64 IPv6 link-local                                                         │            
+            │                                                                                              │            
+            │ Approved: none yet                                                                           │            
+            │                                                                                              │            
+            │                                                                                              │            
+            │                                                                                              │            
+            │                                                                                              │            
+            │                                                                                              │            
+            │  No.     Pick a prefix                                                                    ▼  │            
+            │ No prefix selected.                                                                          │            
+            │ Approval line  APPROVE <iface> <cidr>                                                        │            
+            │                                                                                              │            
+            │ Check address  e.g. 1.1.1.1                                                        ╭───────╮ │            
+            │                                                                                    │ Check │ │            
+            │                                                                                    ╰───────╯ │            
+            │ ╭──────────────────╮ ╭──────╮                                                                │            
+            │ │ Approve selected │ │ Done │                                                                │            
+            │ ╰──────────────────╯ ╰──────╯                                                                │            
+            ╰──────────────────────────────────────────────────────────────────────────────────────────────╯            
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        

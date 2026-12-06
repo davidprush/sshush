@@ -1,0 +1,46 @@
+SSHush 1.1.11 huddy 160x45 menu Network: box x=34 y=1 w=29 h=5
+ SSHush 1.1.11   File  Edit  View  Network  Mesh  Themes  Help                                                                                                  
+╭─ Hosts ──────────────────────── ╭───────────────────────────╮  elected: demo-cabin ──────────────────────────────────────────────────────────────────────────╮
+│ Devices   n  add ·  Enter  sele │   Discover interfaces     │  entory Topology Enrollment Keys Jobs Settings                                                 │
+│demo-cabin  UNTESTED             │   Discover and policy…  p │  ━━━━━━╺━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│
+│demo-dock  UNTESTED              │   Directed check          │  emo-cabin                                                                                     │
+│demo-loft  UNTESTED              ╰───────────────────────────╯  d dev_c0e8b3f660de4aa689d254d1e0f12fbb                                                        │
+│demo-pier  UNTESTED                                             rigin remote                                                                                  │
+│demo-studio  UNTESTED                                           ser demo                                                                                      │
+│demo-this  UNTESTED                                       │ │  notes FICTIONAL DEMO. Not a measured host.                                                     │
+│ 6 hosts · press n to add                                 │ │  Endpoints                                                                                      │
+│                                                          │ │    198.51.100.22:22 address=unpinned hostkey=untrusted pin=-                                    │
+│                                                          │ │  Host key: UNTRUSTED. Next: Enrollment (3) previews and pins it.                                │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+│                                                          │ │                                                                                                 │
+╰──────────────────────────────────────────────── 6 hosts ─╯ ╰───────────────────────────────────────────────────────────────────────────────────── inventory ─╯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ READY     demo (no network changes)  ·  Inventory  ·  host demo-cabin                                                                                          
+   log: 0 recent messages · nothing contacts the network until you approve it                                                                                   
+ MODE  demo  HOSTS  6  KEYS  0  LINKS  0/0 verified  THEME  HUDdy  STATE  demo                                                                                  
+ SELECTED  demo-cabin  TAB  Inventory  NET  no contact at startup  SERVICE  not needed  HELP  ? keys  F10 menu                                                  

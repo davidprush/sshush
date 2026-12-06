@@ -1,0 +1,41 @@
+SSHush 1.1.11 slate 120x40 dialog github_screen (GitHubScreen)
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+            ╭──────────────────────────────────────────────────────────────────────────────────────────────╮            
+            │ GitHub SSH keys                                                                              │            
+            │ Pick an action, Preview, type the APPROVE line, Approve. Back or Esc returns.                │            
+            │ GitHub SSH keys (state directory; GitHub host keys pinned). Register needs:                  │            
+            │   gh auth refresh -h github.com -s admin:public_key                                          │            
+            │   (no keys yet: action Create a key)                                                         │            
+            │ Action         Create a key                                                               ▼  │            
+            │ Label          main                                                                          │            
+            │                                                                                              │            
+            │ Approval       type the APPROVE line from the preview                                        │            
+            │ Passphrase     key passphrase                         again                                  │            
+            │                                                                                              │            
+            │ ╭─────────╮ ╭─────────╮ ╭──────╮                                                             │            
+            │ │ Preview │ │ Approve │ │ Back │                                                             │            
+            │ ╰─────────╯ ╰─────────╯ ╰──────╯                                                             │            
+            ╰──────────────────────────────────────────────────────────────────────────────────────────────╯            
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
