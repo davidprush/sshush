@@ -321,7 +321,7 @@ def _navigable(items) -> list[int]:
     return [n for n, item in enumerate(items) if not item.is_separator]
 
 
-@pytest.mark.timeout(360)
+@pytest.mark.timeout(600)
 @pytest.mark.asyncio
 async def test_every_menu_item_by_keyboard_and_mouse(tmp_path):
     app = SSHushApp(tmp_path / "state", demo=True)

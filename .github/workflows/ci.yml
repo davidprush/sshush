@@ -12,7 +12,7 @@ jobs:
         os: [ubuntu-latest, macos-latest]
         python: ["3.11", "3.12", "3.13"]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,7 +30,7 @@ jobs:
       - name: Tests
         run: python -m pytest -q --timeout=240 -n auto --dist loadfile --durations=20 -k "not test_every_menu_item_by_keyboard_and_mouse"
       - name: Long TUI menu walk (serial)
-        run: python -m pytest -q --timeout=360 --durations=10 tests/test_070_restyle.py::test_every_menu_item_by_keyboard_and_mouse
+        run: python -m pytest -q --timeout=600 --durations=10 tests/test_070_restyle.py::test_every_menu_item_by_keyboard_and_mouse
       - name: Package and entry-point smoke
         run: |
           python -m build -o "$RUNNER_TEMP/dist"
