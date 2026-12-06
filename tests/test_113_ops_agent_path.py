@@ -230,6 +230,8 @@ def test_ops_act_already_set_is_noop_json_unless_remote_is_bare(ops_ready, capsy
 
 
 def test_ops_act_json_reports_agent_present_and_leaks_nothing(ops_ready, capsys, tmp_path):
+    from tests.test_110_ops_centre import ensure_planted_pem
+    ensure_planted_pem()
     backend, _runs, dest_home = ops_ready
     root = backend.paths.root
     (root / "settings.json").write_text(json.dumps({"note": PLANTED["api"], "token": PLANTED["token"]}))

@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from sshush.backend import Backend
 from sshush.mesh.gate import confirmation_for
 from sshush.mesh.meshplan import retired_keys
@@ -255,6 +257,7 @@ def test_n_keys_is_additive_and_counts_retired(tmp_path, capsys):
     assert retired["retired"] is True
 
 
+@pytest.mark.skipif(not OPS_CORE_060.is_file(), reason="ops-core 0.6.0 compatibility wheel is not in this checkout")
 def test_ops_core_060_validator_accepts_with_and_without_n_keys(tmp_path, capsys):
     """The Ops Centre 0.6.0 consumer treats n_keys as optional and must still validate."""
     import subprocess

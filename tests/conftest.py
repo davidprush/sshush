@@ -7,6 +7,13 @@ import socket
 import pytest
 
 
+@pytest.fixture(autouse=True, scope="session")
+def planted_pem_for_every_worker():
+    """xdist workers that never run test_110 still import PLANTED; fill pem once per process."""
+    from tests.test_110_ops_centre import ensure_planted_pem
+    ensure_planted_pem()
+
+
 @pytest.fixture(autouse=True)
 def placeholder_fleet(monkeypatch):
     """SSHush has no built-in fleet; tests use the placeholder example (host-a ... host-m,

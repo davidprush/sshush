@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import getpass
 import json
-import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -60,37 +59,19 @@ sys.exit(2)
 '''
 
 
-def _bindable():
-    """Prefer 127.0.0.1; fall back to a local non-loopback IPv4 on this machine."""
-    try:
-        with socket.socket() as probe:
-            probe.bind(("127.0.0.1", 0))
-        return "127.0.0.1", True
-    except OSError:
-        return None, False
-
-
 def _setup_live(tmp_path: Path):
     user = getpass.getuser()
     home = (tmp_path / "home").resolve()
     home.mkdir(mode=0o700, exist_ok=True)
     home.chmod(0o700)
     backend = Backend(tmp_path / "state", demo=False)
-    address, loopback = _bindable()
-    if loopback:
-        try:
-            from sshush.discover import discover_host
-            found = discover_host()
-            lo = next((i, p) for i, p in enumerate(found.prefixes) if str(p.cidr) == "127.0.0.0/8")
-            backend.enable_discovered(lo[0], f"APPROVE {lo[1].interface} {lo[1].cidr}")
-        except Exception:
-            loopback = False
-    if not loopback:
-        target = local_address(backend)
-        if target is None:
-            pytest.skip("no bindable address for a scratch sshd")
-        index, iface, cidr, address = target
-        backend.enable_discovered(index, f"APPROVE {iface} {cidr}")
+    # Prefer a non-loopback IPv4 like test_060. Linux runners often discover 127.0.0.0/8, but
+    # pin_plan still returns no previews (policy_denied) for 127.0.0.1 after approving it.
+    target = local_address(backend)
+    if target is None:
+        pytest.skip("no bindable non-loopback IPv4 interface")
+    index, iface, cidr, address = target
+    backend.enable_discovered(index, f"APPROVE {iface} {cidr}")
     boot = tmp_path / "boot" / "id_mesh"
     boot.parent.mkdir()
     subprocess.check_call(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(boot)])

@@ -65,12 +65,31 @@ def _ops_keys(backend: Backend, capsys) -> None:
     assert rc == 0, (out, err)
 
 
+def ensure_planted_pem() -> None:
+    """Fill PLANTED['pem'] in this process (needed under xdist: the module autouse fixture
+    in this file does not run on workers that only collect other test modules)."""
+    if PLANTED["pem"]:
+        return
+    import tempfile
+    folder = Path(tempfile.mkdtemp(prefix="planted-key-"))
+    key = folder / "planted"
+    subprocess.run(["/usr/bin/ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "planted", "-f", str(key)], check=True)
+    pem = key.read_text().strip()
+    assert pem.splitlines()[0].startswith("-" * 5 + "BEGIN OPENSSH") and len(pem.splitlines()) > 3
+    PLANTED["pem"] = pem
+    body = pem.splitlines()[1][:40]
+    if body not in PLANTED_MARKERS:
+        PLANTED_MARKERS.append(body)
+
+
 def _no_planted(*texts: str) -> None:
+    ensure_planted_pem()
     for text in texts:
         for marker in PLANTED_MARKERS:
             assert marker not in text
         for value in PLANTED.values():
-            assert value not in text
+            if value:
+                assert value not in text
 
 
 # ------------------------------------------------------------------ version -----
@@ -520,13 +539,5 @@ def test_tui_ops_keys_action_matches_the_cli(tmp_path):
 @pytest.fixture(autouse=True, scope="module")
 def _planted_pem(tmp_path_factory):
     """1.1.11 (f): the planted private key is generated for this run (ssh-keygen, no passphrase, thrown away)."""
-    folder = tmp_path_factory.mktemp("planted-key")
-    key = folder / "planted"
-    subprocess.run(["/usr/bin/ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "planted", "-f", str(key)], check=True)
-    pem = key.read_text().strip()
-    assert pem.splitlines()[0].startswith("-" * 5 + "BEGIN OPENSSH") and len(pem.splitlines()) > 3
-    PLANTED["pem"] = pem
-    body = pem.splitlines()[1][:40]
-    if body not in PLANTED_MARKERS:
-        PLANTED_MARKERS.append(body)
+    ensure_planted_pem()
     yield
