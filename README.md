@@ -27,6 +27,16 @@ Version **1.1.11**. MIT licensed. Release notes: [CHANGELOG.md](CHANGELOG.md).
 | Ops Centre (optional) | 1.1.0: `sshush health --json` (`ops-health/1`), `sshush keys --json` (key metadata only), a packaged `ops-app.toml` / `ops-role.toml`, and three restricted Ops keys (`sshush mesh ops-keys`). 1.1.1: `keys retire` / `keys copy-public` (preview + typed phrase; the key file is never deleted; the public line is copied, never printed), `mesh ops-act` (switch the ops-act forced command between act-gate and act; persisted so a later `authkeys install` does not revert it), and `n_keys` on `keys --json`. SSHush works exactly the same with no Ops Centre component installed. |
 | UI | Menu bar (F10, alt+letter, mouse), 23 themes plus the opt-in HUDdy Slate (HUDdy default, GitHub Dark second; full 24-bit colour over ssh), a screen for every CLI command. |
 
+## How it works
+
+SSHush is a Python package with a Textual terminal UI (`sshush tui`) and a matching command line. Every action that changes something follows the same path in both: a preview of the exact change, a one-shot typed approval line, and an undo. Opening the app never contacts a host and starts no stored automation.
+
+**State lives outside your `~/.ssh`.** Inventory, network policy, the fleet file, mesh metadata, purpose-specific keys (mode 0600), a private `known_hosts`, the SSH client fragment, change sets and backups all live in `~/.local/share/sshush` (or `--state` / `SSHUSH_STATE_DIR`). SSHush refuses to use `~/.ssh` as the state directory and never writes your local SSH config, identities or `authorized_keys`. You add one `Include` line to `~/.ssh/config` by hand, pointing at the fragment SSHush wrote.
+
+**The mesh.** You describe the Macs you own in a fleet file: each machine's role (full, receive-only, or inventory-only) and its LAN / Thunderbolt endpoints. An example with placeholder host names and documentation addresses ships with the package. On each Mac you seed inventory from that file, approve that Mac's interface prefixes, and create purpose-specific keys (`mesh-admin`, `mesh-sync`, `mesh-tasks`). Macs exchange `HOSTKEY` lines; a host key is pinned only when the fingerprint you committed matches. `sshush mesh config` writes the client fragment. `sshush mesh authkeys install --to NAME` adds a marked block to the *other* Mac's `authorized_keys` (the existing file is backed up first). `sshush mesh matrix` then runs directed connectivity checks. Optional Ops Centre keys (`ops-read`, `ops-act`, `ops-models`) can be created and installed into the same marked block with restricted forced commands; SSHush works the same when no Ops Centre component is present.
+
+**Network policy.** An address is used only if it sits inside a prefix you approved and the OS routing table sends it directly through that interface. A narrower route-pinned range (for example a Thunderbolt link-local prefix in the fleet example) has a stricter check. Gateway, VPN and default routes are denied.
+
 ## Requirements
 
 - macOS (the mesh, LaunchAgent and route features are macOS-specific; the core app and tests also run on Linux).
@@ -63,6 +73,8 @@ pipx install --python python3.13 .
 
 A helper script with the same pipx install lives in [`scripts/install.sh`](scripts/install.sh).
 
+On Linux, the core app and the test suite install the same way from a source checkout or from the wheel (`pipx` or a venv, Python 3.11-3.13). Mesh setup, LaunchAgent tasks and the route-pinned policy checks are macOS-specific and are not supported as a Linux mesh.
+
 Check the install and the interpreter pipx chose:
 
 ```zsh
@@ -71,7 +83,7 @@ head -1 "$(command -v sshush)"       # the venv's python: must be python3.11, 3.
 sshush capabilities | head -5
 ```
 
-Upgrading over an earlier install (1.0.x, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.1.9, or 1.1.11, or reinstalling 1.1.11): remove the pipx app first, then install as above.
+Upgrading over an earlier install (1.0.x, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.1.9, 1.1.10, or 1.1.11, or reinstalling 1.1.11): remove the pipx app first, then install as above.
 `pipx uninstall sshush` removes only the app's venv; your state directory (`~/.local/share/sshush` or
 `$SSHUSH_STATE_DIR`) is separate and carries over unchanged.
 
@@ -331,4 +343,4 @@ Tests use temporary homes and placeholder hosts (`host-a`, `192.0.2.x`), block a
 
 ## License
 
-MIT, Copyright (c) 2026 David Rush. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+MIT License. Copyright (c) 2026 David P. Rush. Author: David P. Rush <davidprush@gmail.com>. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
