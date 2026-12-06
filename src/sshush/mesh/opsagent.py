@@ -118,8 +118,9 @@ printf 'HOME %s\n' "$home"
 agent="$home/.local/bin/ops-agent"
 present=no
 if [ -f "$agent" ] && [ -x "$agent" ]; then
-  owner=$(stat -f %u "$agent" 2>/dev/null || stat -c %u "$agent")
-  perm=$(stat -f %Lp "$agent" 2>/dev/null || stat -c %a "$agent")
+  # GNU stat -f is --file-system (not a format); try -c first, then BSD -f.
+  owner=$(stat -c %u "$agent" 2>/dev/null || stat -f %u "$agent")
+  perm=$(stat -c %a "$agent" 2>/dev/null || stat -f %Lp "$agent")
   me=$(id -u)
   w=${perm#"${perm%?}"}
   rest=${perm%?}
